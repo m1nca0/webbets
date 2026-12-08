@@ -12,6 +12,7 @@ interface Team {
   name: string;
   sport: number;
   sport_name: string | null;
+  picture: string | null;
 }
 
 interface Sport {
@@ -23,13 +24,24 @@ const teamToAdd = ref<{ name: string; sport: number }>({
   name: "",
   sport: 0,
 });
-const teamToEdit = ref<{ id: number; name: string; sport: number }>({
+const teamToEdit = ref<{
+  id: number;
+  name: string;
+  sport: number;
+  picture: string | null;
+}>({
   id: 0,
   name: "",
   sport: 0,
+  picture: null,
 });
 const teams = ref<Team[]>([]);
 const sports = ref<Sport[]>([]);
+
+const teamPictureRef = ref();
+const teamAddImageUrl = ref();
+const teamEditPictureRef = ref<HTMLInputElement | null>(null);
+const teamEditImageUrl = ref<string | null>(null);
 
 async function fetchPageData() {
   const [teamResponse, sportResponse] = await Promise.all([
@@ -41,8 +53,15 @@ async function fetchPageData() {
 }
 
 async function onTeamsToAdd() {
-  await axios.post("/api/team/", {
-    ...teamToAdd.value,
+  const formData = new FormData();
+
+  formData.append("picture", teamPictureRef.value.files[0]);
+  formData.set("name", teamToAdd.value.name);
+
+  await axios.post("/api/team/", formData, {
+    headers: {
+      'Content-Type': 'multipart/form-data'
+    }
   });
   await fetchPageData();
 }
@@ -54,12 +73,40 @@ async function onRemoveClick(team: Team) {
 
 async function onTeamEditClick(team: Team) {
   teamToEdit.value = { ...team };
+  teamEditImageUrl.value = team.picture;
+  if (teamEditPictureRef.value) {
+    teamEditPictureRef.value.value = "";
+  }
 }
 
 async function onUpdateTeam() {
-  const { id, ...team } = teamToEdit.value;
-  await axios.put(`/api/team/${id}/`, team);
+  const { id, name, sport } = teamToEdit.value;
+  const formData = new FormData();
+  formData.set("name", name);
+  formData.set("sport", String(sport));
+
+  const picture = teamEditPictureRef.value?.files?.[0];
+  if (picture) {
+    formData.set("picture", picture);
+  }
+
+  await axios.patch(`/api/team/${id}/`, formData, {
+    headers: {
+      "Content-Type": "multipart/form-data",
+    },
+  });
   await fetchPageData();
+}
+
+async function teamsAddPictureChange() {
+  teamAddImageUrl.value = URL.createObjectURL(teamPictureRef.value.files[0])
+}
+
+function teamEditPictureChange() {
+  const picture = teamEditPictureRef.value?.files?.[0];
+  if (picture) {
+    teamEditImageUrl.value = URL.createObjectURL(picture);
+  }
 }
 
 onBeforeMount(async () => {
@@ -81,13 +128,15 @@ onBeforeMount(async () => {
           <label for="floatingInput">Название команды</label>
         </div>
       </div>
+      <div class="col-auto"> 
+        <input type="file" class="form-control" ref="teamPictureRef" @change="teamsAddPictureChange" />
+      </div>
+      <div>
+        <img :src="teamAddImageUrl" style="max-height: 60px;" alt="">
+      </div>
       <div class="col-auto">
         <div class="form-floating">
-          <select
-            class="form-select"
-            v-model="teamToAdd.sport"
-            required
-          >
+          <select class="form-select" v-model="teamToAdd.sport" required>
             <option :value="sport.id" v-for="sport in sports" :key="sport.id">
               {{ sport.name }}
             </option>
@@ -102,9 +151,10 @@ onBeforeMount(async () => {
   </form>
 
   <div v-for="item in teams" class="team-item">
-    <div class="card card-body" style="margin-top: 10px;">
-      <div style="display: flex; justify-content: space-between;">
+    <div class="card card-body" style="margin-top: 10px">
+      <div style="display: flex; justify-content: space-between">
         <div>Название: {{ item.name }}</div>
+        <div v-show="item.picture"> <img :src="item.picture || undefined" style="max-height: 60px;" alt=""> </div>
         <div>Спорт: {{ item.sport_name || "Не указан" }}</div>
         <div
           class="btn-group"
@@ -153,16 +203,32 @@ onBeforeMount(async () => {
             </div>
             <div class="col-auto">
               <div class="form-floating">
-                <select
-                  class="form-select"
-                  v-model="teamToEdit.sport"
-                >
-                  <option :value="sport.id" v-for="sport in sports" :key="sport.id">
+                <select class="form-select" v-model="teamToEdit.sport">
+                  <option
+                    :value="sport.id"
+                    v-for="sport in sports"
+                    :key="sport.id"
+                  >
                     {{ sport.name }}
                   </option>
                 </select>
                 <label for="floatingInput">Спорт</label>
               </div>
+            </div>
+            <div class="col-12">
+              <input
+                type="file"
+                class="form-control"
+                ref="teamEditPictureRef"
+                accept="image/*"
+                @change="teamEditPictureChange"
+              />
+              <img
+                v-if="teamEditImageUrl"
+                :src="teamEditImageUrl"
+                style="max-height: 60px; margin-top: 10px"
+                alt="Изображение команды"
+              />
             </div>
           </div>
         </div>

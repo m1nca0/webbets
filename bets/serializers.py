@@ -74,11 +74,11 @@ class TeamSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Team
-        fields = ['id', 'name', 'sport', 'sport_name']
+        fields = ['id', 'name', 'sport', 'sport_name', 'picture']
 
 class TournametSerializer(serializers.ModelSerializer):
     sport_name = serializers.CharField(source='sport.name', read_only=True, allow_null=True)
 
     class Meta:
         model = Tournamet
-        fields = ['id', 'name', 'sport', 'sport_name', 'country']
+        fields = ['id', 'name', 'sport', 'sport_name', 'country', 'picture']

@@ -73,6 +73,7 @@ class Team(models.Model):
     name = models.TextField()
     sport = models.ForeignKey("Sport", on_delete=models.CASCADE, null=True)
 
+    picture = models.ImageField("Изображение", null=True, upload_to="team_logo")
     class Meta:
         verbose_name = "Команда"
         verbose_name_plural = "Команды"
@@ -104,7 +105,7 @@ class Tournamet(models.Model):
     name = models.TextField()
     sport = models.ForeignKey("Sport", on_delete=models.CASCADE, null=True)
     country = models.TextField()
-    
+    picture = models.ImageField("Изображение", null=True, upload_to="tournamet_logo")
     class Meta:
         verbose_name = "Турнир"
         verbose_name_plural = "Турниры"
