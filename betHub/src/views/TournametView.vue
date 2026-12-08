@@ -13,6 +13,7 @@ interface Tournamet {
   sport: number;
   sport_name: string | null;
   country: string;
+  picture: string | null;
 }
 
 interface Sport {
@@ -25,14 +26,26 @@ const tournametToAdd = ref<{ name: string; sport: number; country: string }>({
   sport: 0,
   country: "",
 });
-const tournametToEdit = ref<{ id: number; name: string; sport: number; country: string }>({
+const tournametToEdit = ref<{
+  id: number;
+  name: string;
+  sport: number;
+  country: string;
+  picture: string | null;
+}>({
   id: 0,
   name: "",
   sport: 0,
   country: "",
+  picture: null,
 });
 const tournamets = ref<Tournamet[]>([]);
 const sports = ref<Sport[]>([]);
+
+const tournametPictureRef = ref<HTMLInputElement | null>(null);
+const tournametAddImageUrl = ref<string | null>(null);
+const tournametEditPictureRef = ref<HTMLInputElement | null>(null);
+const tournametEditImageUrl = ref<string | null>(null);
 
 async function fetchPageData() {
   const [tournametResponse, sportResponse] = await Promise.all([
@@ -44,8 +57,20 @@ async function fetchPageData() {
 }
 
 async function onTournametsToAdd() {
-  await axios.post("/api/tournamet/", {
-    ...tournametToAdd.value,
+  const formData = new FormData();
+  const picture = tournametPictureRef.value?.files?.[0];
+  if (!picture) {
+    throw new Error("Не выбрано изображение турнира.");
+  }
+  formData.append("picture", picture);
+  formData.set("name", tournametToAdd.value.name);
+  formData.set("sport", String(tournametToAdd.value.sport));
+  formData.set("country", tournametToAdd.value.country);
+
+  await axios.post("/api/tournamet/", formData, {
+    headers: {
+      "Content-Type": "multipart/form-data",
+    },
   });
   await fetchPageData();
 }
@@ -57,12 +82,44 @@ async function onRemoveClick(tournamet: Tournamet) {
 
 async function onTournametEditClick(tournamet: Tournamet) {
   tournametToEdit.value = { ...tournamet };
+  tournametEditImageUrl.value = tournamet.picture;
+  if (tournametEditPictureRef.value) {
+    tournametEditPictureRef.value.value = "";
+  }
 }
 
 async function onUpdateTournamet() {
-  const { id, ...tournamet } = tournametToEdit.value;
-  await axios.put(`/api/tournamet/${id}/`, tournamet);
+  const { id, name, sport, country } = tournametToEdit.value;
+  const formData = new FormData();
+  formData.set("name", name);
+  formData.set("sport", String(sport));
+  formData.set("country", country);
+
+  const picture = tournametEditPictureRef.value?.files?.[0];
+  if (picture) {
+    formData.set("picture", picture);
+  }
+
+  await axios.patch(`/api/tournamet/${id}/`, formData, {
+    headers: {
+      "Content-Type": "multipart/form-data",
+    },
+  });
   await fetchPageData();
+}
+
+function tournametAddPictureChange() {
+  const picture = tournametPictureRef.value?.files?.[0];
+  if (picture) {
+    tournametAddImageUrl.value = URL.createObjectURL(picture);
+  }
+}
+
+function tournametEditPictureChange() {
+  const picture = tournametEditPictureRef.value?.files?.[0];
+  if (picture) {
+    tournametEditImageUrl.value = URL.createObjectURL(picture);
+  }
 }
 
 onBeforeMount(async () => {
@@ -83,6 +140,24 @@ onBeforeMount(async () => {
           />
           <label for="floatingInput">Название турнира</label>
         </div>
+      </div>
+      <div class="col-auto">
+        <input
+          type="file"
+          class="form-control"
+          ref="tournametPictureRef"
+          required
+          accept="image/*"
+          @change="tournametAddPictureChange"
+        />
+      </div>
+      <div class="col-auto">
+        <img
+          v-if="tournametAddImageUrl"
+          :src="tournametAddImageUrl"
+          style="max-height: 60px"
+          alt="Изображение турнира"
+        />
       </div>
       <div class="col-auto">
         <div class="form-floating">
@@ -119,6 +194,9 @@ onBeforeMount(async () => {
     <div class="card card-body" style="margin-top: 10px;">
       <div style="display: flex; justify-content: space-between;">
         <div>Название: {{ item.name }}</div>
+        <div v-show="item.picture">
+          <img :src="item.picture || undefined" style="max-height: 60px" alt="" />
+        </div>
         <div>Спорт: {{ item.sport_name || "Не указан" }}</div>
         <div>Страна: {{ item.country }}</div>
         <div
@@ -188,6 +266,21 @@ onBeforeMount(async () => {
                 />
                 <label for="floatingInput">Страна</label>
               </div>
+            </div>
+            <div class="col-12" style="margin-top: 15px">
+              <input
+                type="file"
+                class="form-control"
+                ref="tournametEditPictureRef"
+                accept="image/*"
+                @change="tournametEditPictureChange"
+              />
+              <img
+                v-if="tournametEditImageUrl"
+                :src="tournametEditImageUrl"
+                style="max-height: 60px; margin-top: 10px"
+                alt="Изображение турнира"
+              />
             </div>
           </div>
         </div>

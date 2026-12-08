@@ -215,7 +215,7 @@ onBeforeMount(async () => {
                 <label for="floatingInput">Спорт</label>
               </div>
             </div>
-            <div class="col-12">
+            <div class="col-12" style="margin-top: 15px;">
               <input
                 type="file"
                 class="form-control"
