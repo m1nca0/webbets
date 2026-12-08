@@ -26,6 +26,7 @@ from bets.api import BetViewset
 from bets.api import EventViewset
 from bets.api import TeamViewset
 from bets.api import TournametViewset
+from bets.api import UserViewset
 
 router = DefaultRouter()
 router.register('sports', SportsViewset, basename='sports')
@@ -35,6 +36,7 @@ router.register('bets', BetViewset, basename='bets')
 router.register('event', EventViewset, basename='event')
 router.register('team', TeamViewset, basename='team')
 router.register('tournamet', TournametViewset, basename='tournamet')
+router.register('users', UserViewset, basename='users')
 
 
 urlpatterns = [

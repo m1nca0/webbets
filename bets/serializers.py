@@ -5,6 +5,13 @@ from bets.models import Bet
 from bets.models import Event
 from bets.models import Team
 from bets.models import Tournamet
+from django.contrib.auth.models import User
+
+
+class UserSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = User
+        fields = ['id', 'username']
 
 class SportSerializer(serializers.ModelSerializer):
     class Meta:
@@ -12,26 +19,66 @@ class SportSerializer(serializers.ModelSerializer):
         fields = ['id', 'name', 'type']
 
 class OutcomeSerializer(serializers.ModelSerializer):
+    event_name = serializers.SerializerMethodField()
+
     class Meta:
         model = Outcome
-        fields = ['id', 'type', 'result', 'status', 'event']
+        fields = ['id', 'type', 'result', 'status', 'event', 'event_name']
+
+    def get_event_name(self, obj):
+        event = obj.event
+        if event is None:
+            return ""
+        teams = " vs ".join(
+            name for name in (
+                event.home_team.name if event.home_team else "",
+                event.away_team.name if event.away_team else "",
+            ) if name
+        )
+        parts = [
+            event.tournamet.name if event.tournamet else "",
+            teams,
+        ]
+        return " — ".join(part for part in parts if part)
 
 class BetSerializer(serializers.ModelSerializer):
+    outcome_name = serializers.SerializerMethodField()
+    user_name = serializers.CharField(source='user.username', read_only=True, allow_null=True)
+
     class Meta:
         model = Bet
-        fields = ['id', 'coef', 'sum', 'outcome', 'user']
+        fields = ['id', 'coef', 'sum', 'outcome', 'outcome_name', 'user', 'user_name']
+
+    def get_outcome_name(self, obj):
+        outcome = obj.outcome
+        if outcome is None:
+            return ""
+        event_name = OutcomeSerializer().get_event_name(outcome)
+        return " — ".join(part for part in (outcome.type, event_name) if part)
 
 class EventSerializer(serializers.ModelSerializer):
+    tournamet_name = serializers.CharField(source='tournamet.name', read_only=True, allow_null=True)
+    home_team_name = serializers.CharField(source='home_team.name', read_only=True, allow_null=True)
+    away_team_name = serializers.CharField(source='away_team.name', read_only=True, allow_null=True)
+
     class Meta:
         model = Event
-        fields = ['id', 'status', 'score_home', 'score_away', 'tournamet', 'home_team', 'away_team']
+        fields = [
+            'id', 'status', 'score_home', 'score_away',
+            'tournamet', 'tournamet_name', 'home_team', 'home_team_name',
+            'away_team', 'away_team_name',
+        ]
 
 class TeamSerializer(serializers.ModelSerializer):
+    sport_name = serializers.CharField(source='sport.name', read_only=True, allow_null=True)
+
     class Meta:
         model = Team
-        fields = ['id', 'name', 'sport']
+        fields = ['id', 'name', 'sport', 'sport_name']
 
 class TournametSerializer(serializers.ModelSerializer):
+    sport_name = serializers.CharField(source='sport.name', read_only=True, allow_null=True)
+
     class Meta:
         model = Tournamet
-        fields = ['id', 'name', 'sport', 'country']
+        fields = ['id', 'name', 'sport', 'sport_name', 'country']

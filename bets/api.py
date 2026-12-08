@@ -1,5 +1,6 @@
 from rest_framework.viewsets import GenericViewSet
 from rest_framework import mixins
+from django.contrib.auth.models import User
 
 from bets.models import Sport
 from bets.models import Outcome
@@ -14,6 +15,12 @@ from bets.serializers import BetSerializer
 from bets.serializers import EventSerializer
 from bets.serializers import TeamSerializer
 from bets.serializers import TournametSerializer
+from bets.serializers import UserSerializer
+
+
+class UserViewset(mixins.ListModelMixin, GenericViewSet):
+    queryset = User.objects.all()
+    serializer_class = UserSerializer
 
 class SportsViewset(
     mixins.CreateModelMixin,

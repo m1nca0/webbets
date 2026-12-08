@@ -19,7 +19,8 @@ const sportToAdd = ref<{ name: string; type: SportType }>({
   name: "",
   type: "team",
 });
-const sportToEdit = ref<{ name: string; type: SportType }>({
+const sportToEdit = ref<{ id: number; name: string; type: SportType }>({
+  id: 0,
   name: "",
   type: "team",
 });
@@ -53,9 +54,8 @@ async function onSportEditClick(sport: Sport) {
 }
 
 async function onUpdateSport() {
-  await axios.put(`/api/sports/${sportToEdit.value.id}/`, {
-    ...sportToEdit.value,
-  });
+  const { id, ...sport } = sportToEdit.value;
+  await axios.put(`/api/sports/${id}/`, sport);
   await fetchSports();
 }
 
@@ -113,7 +113,7 @@ onBeforeMount(async () => {
             <i class="bi bi-pen-fill"></i>
           </button>
           <button class="btn btn-danger" @click="onRemoveClick(item)">
-            <i class="bi bi-x"></i>
+            <i class="bi bi-trash-fill"></i>
           </button>
         </div>
       </div>

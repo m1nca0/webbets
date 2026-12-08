@@ -1,0 +1,259 @@
+<script setup lang="ts">
+import { onBeforeMount, ref } from "vue";
+import axios from "axios";
+import Cookies from "js-cookie";
+
+onBeforeMount(() => {
+  axios.defaults.headers.common["X-CSRFToken"] = Cookies.get("csrftoken");
+});
+
+interface Outcome {
+  id: number;
+  type: string;
+  result: boolean;
+  status: boolean;
+  event: number;
+  event_name: string;
+}
+
+interface EventOption {
+  id: number;
+  tournamet_name: string | null;
+  home_team_name: string | null;
+  away_team_name: string | null;
+  score_home: number;
+  score_away: number;
+}
+
+const outcomeToAdd = ref<{ type: string; result: boolean; status: boolean; event: number }>({
+  type: "",
+  result: false,
+  status: false,
+  event: 0,
+});
+const outcomeToEdit = ref<{ id: number; type: string; result: boolean; status: boolean; event: number }>({
+  id: 0,
+  type: "",
+  result: false,
+  status: false,
+  event: 0,
+});
+const outcomes = ref<Outcome[]>([]);
+const events = ref<EventOption[]>([]);
+
+const booleanList = ref([
+  { value: true, name: "Да" },
+  { value: false, name: "Нет" },
+]);
+
+async function fetchPageData() {
+  const [outcomeResponse, eventResponse] = await Promise.all([
+    axios.get("/api/outcome/"),
+    axios.get("/api/event/"),
+  ]);
+  outcomes.value = outcomeResponse.data;
+  events.value = eventResponse.data;
+}
+
+function getEventName(event: EventOption) {
+  const teams = [event.home_team_name, event.away_team_name]
+    .filter((name): name is string => Boolean(name))
+    .join(" — ");
+  const match = [
+    [event.tournamet_name, teams].filter(Boolean).join(": "),
+    `${event.score_home} : ${event.score_away}`,
+  ].filter(Boolean);
+  return match.join(" · ") || `Событие ${event.id}`;
+}
+
+async function onOutcomesToAdd() {
+  await axios.post("/api/outcome/", {
+    ...outcomeToAdd.value,
+  });
+  await fetchPageData();
+}
+
+async function onRemoveClick(outcome: Outcome) {
+  await axios.delete(`/api/outcome/${outcome.id}/`);
+  await fetchPageData();
+}
+
+async function onOutcomeEditClick(outcome: Outcome) {
+  outcomeToEdit.value = { ...outcome };
+}
+
+async function onUpdateOutcome() {
+  const { id, ...outcome } = outcomeToEdit.value;
+  await axios.put(`/api/outcome/${id}/`, outcome);
+  await fetchPageData();
+}
+
+onBeforeMount(async () => {
+  await fetchPageData();
+});
+</script>
+
+<template>
+  <form @submit.prevent.stop="onOutcomesToAdd">
+    <div class="row">
+      <div class="col">
+        <div class="form-floating">
+          <input
+            type="text"
+            class="form-control"
+            v-model="outcomeToAdd.type"
+            required
+          />
+          <label for="floatingInput">Тип</label>
+        </div>
+      </div>
+      <div class="col-auto">
+        <div class="form-floating">
+          <select class="form-select" v-model="outcomeToAdd.result" required>
+            <option :value="b.value" v-for="b in booleanList">
+              {{ b.name }}
+            </option>
+          </select>
+          <label for="floatingInput">Результат</label>
+        </div>
+      </div>
+      <div class="col-auto">
+        <div class="form-floating">
+          <select class="form-select" v-model="outcomeToAdd.status" required>
+            <option :value="b.value" v-for="b in booleanList">
+              {{ b.name }}
+            </option>
+          </select>
+          <label for="floatingInput">Статус</label>
+        </div>
+      </div>
+      <div class="col-auto">
+        <div class="form-floating">
+          <select
+            class="form-select"
+            v-model="outcomeToAdd.event"
+            required
+          >
+            <option :value="event.id" v-for="event in events" :key="event.id">
+              {{ getEventName(event) }}
+            </option>
+          </select>
+          <label for="floatingInput">Событие</label>
+        </div>
+      </div>
+      <div class="col-auto">
+        <button class="btn btn-primary">Добавить</button>
+      </div>
+    </div>
+  </form>
+
+  <div v-for="item in outcomes" class="outcome-item">
+    <div class="card card-body" style="margin-top: 10px;">
+      <div style="display: flex; justify-content: space-between;">
+        <div>{{ item.type }}</div>
+        <div>Результат: {{ item.result ? "Да" : "Нет" }}</div>
+        <div>Статус: {{ item.status ? "Активен" : "Неактивен" }}</div>
+        <div>{{ item.event_name || "Не указано" }}</div>
+        <div
+          class="btn-group"
+          role="group"
+          aria-label="Basic mixed styles example"
+        >
+          <button
+            class="btn btn-success"
+            @click="onOutcomeEditClick(item)"
+            data-bs-toggle="modal"
+            data-bs-target="#editOutcomeModal"
+          >
+            <i class="bi bi-pen-fill"></i>
+          </button>
+          <button class="btn btn-danger" @click="onRemoveClick(item)">
+            <i class="bi bi-x"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal fade" id="editOutcomeModal" tabindex="-1">
+    <div class="modal-dialog">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h1 class="modal-title fs-5" id="exampleModalLabel">Редактировать</h1>
+          <button
+            type="button"
+            class="btn-close"
+            data-bs-dismiss="modal"
+            aria-label="Close"
+          ></button>
+        </div>
+        <div class="modal-body">
+          <div class="row">
+            <div class="col">
+              <div class="form-floating">
+                <input
+                  type="text"
+                  class="form-control"
+                  v-model="outcomeToEdit.type"
+                />
+                <label for="floatingInput">Тип</label>
+              </div>
+            </div>
+            <div class="col-auto">
+              <div class="form-floating">
+                <select class="form-select" v-model="outcomeToEdit.result">
+                  <option :value="b.value" v-for="b in booleanList">
+                    {{ b.name }}
+                  </option>
+                </select>
+                <label for="floatingInput">Результат</label>
+              </div>
+            </div>
+            <div class="col-auto">
+              <div class="form-floating">
+                <select class="form-select" v-model="outcomeToEdit.status">
+                  <option :value="b.value" v-for="b in booleanList">
+                    {{ b.name }}
+                  </option>
+                </select>
+                <label for="floatingInput">Статус</label>
+              </div>
+            </div>
+            <div class="col-auto">
+              <div class="form-floating">
+                <select
+                  class="form-select"
+                  v-model="outcomeToEdit.event"
+                >
+                  <option :value="event.id" v-for="event in events" :key="event.id">
+                    {{ getEventName(event) }}
+                  </option>
+                </select>
+                <label for="floatingInput">Событие</label>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button
+            type="button"
+            class="btn btn-secondary"
+            data-bs-dismiss="modal"
+          >
+            Закрыть
+          </button>
+          <button
+            data-bs-dismiss="modal"
+            type="button"
+            class="btn btn-primary"
+            @click="onUpdateOutcome"
+          >
+            Сохранить
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<style scoped></style>
