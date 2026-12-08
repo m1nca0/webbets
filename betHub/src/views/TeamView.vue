@@ -154,7 +154,21 @@ onBeforeMount(async () => {
     <div class="card card-body" style="margin-top: 10px">
       <div style="display: flex; justify-content: space-between">
         <div>Название: {{ item.name }}</div>
-        <div v-show="item.picture"> <img :src="item.picture || undefined" style="max-height: 60px;" alt=""> </div>
+        <div v-show="item.picture">
+          <button
+            type="button"
+            class="btn p-0 border-0"
+            data-bs-toggle="modal"
+            :data-bs-target="`#teamPictureModal-${item.id}`"
+            :aria-label="`Открыть изображение команды ${item.name}`"
+          >
+            <img
+              :src="item.picture || undefined"
+              style="max-height: 60px"
+              alt=""
+            />
+          </button>
+        </div>
         <div>Спорт: {{ item.sport_name || "Не указан" }}</div>
         <div
           class="btn-group"
@@ -172,6 +186,28 @@ onBeforeMount(async () => {
           <button class="btn btn-danger" @click="onRemoveClick(item)">
             <i class="bi bi-x"></i>
           </button>
+        </div>
+      </div>
+      <div
+        class="modal fade"
+        :id="`teamPictureModal-${item.id}`"
+        tabindex="-1"
+        aria-hidden="true"
+      >
+        <div class="modal-dialog modal-fullscreen">
+          <div class="modal-content bg-dark" data-bs-dismiss="modal">
+            <div
+              class="modal-body d-flex align-items-center justify-content-center p-0"
+            >
+              <img
+                :src="item.picture || undefined"
+                class="img-fluid"
+                style="max-height: 100vh; max-width: 100vw; object-fit: contain"
+                :alt="`Изображение команды ${item.name}`"
+                @click.stop
+              />
+            </div>
+          </div>
         </div>
       </div>
     </div>

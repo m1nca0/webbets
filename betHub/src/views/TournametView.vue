@@ -195,7 +195,19 @@ onBeforeMount(async () => {
       <div style="display: flex; justify-content: space-between;">
         <div>Название: {{ item.name }}</div>
         <div v-show="item.picture">
-          <img :src="item.picture || undefined" style="max-height: 60px" alt="" />
+          <button
+            type="button"
+            class="btn p-0 border-0"
+            data-bs-toggle="modal"
+            :data-bs-target="`#tournametPictureModal-${item.id}`"
+            :aria-label="`Открыть изображение турнира ${item.name}`"
+          >
+            <img
+              :src="item.picture || undefined"
+              style="max-height: 60px"
+              alt=""
+            />
+          </button>
         </div>
         <div>Спорт: {{ item.sport_name || "Не указан" }}</div>
         <div>Страна: {{ item.country }}</div>
@@ -215,6 +227,28 @@ onBeforeMount(async () => {
           <button class="btn btn-danger" @click="onRemoveClick(item)">
             <i class="bi bi-x"></i>
           </button>
+        </div>
+      </div>
+    </div>
+    <div
+      class="modal fade"
+      :id="`tournametPictureModal-${item.id}`"
+      tabindex="-1"
+      aria-hidden="true"
+    >
+      <div class="modal-dialog modal-fullscreen">
+        <div class="modal-content bg-dark" data-bs-dismiss="modal">
+          <div
+            class="modal-body d-flex align-items-center justify-content-center p-0"
+          >
+            <img
+              :src="item.picture || undefined"
+              class="img-fluid"
+              style="max-height: 100vh; max-width: 100vw; object-fit: contain"
+              :alt="`Изображение турнира ${item.name}`"
+              @click.stop
+            />
+          </div>
         </div>
       </div>
     </div>
