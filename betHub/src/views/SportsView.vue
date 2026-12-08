@@ -95,19 +95,29 @@ onBeforeMount(async () => {
   </form>
 
   <div v-for="item in sports" class="sport-item">
-    <div>{{ item.name }}</div>
-    <div>{{ item.type }}</div>
-    <button
-      class="btn btn-success"
-      @click="onSportEditClick(item)"
-      data-bs-toggle="modal"
-      data-bs-target="#editSportsModal"
-    >
-      <i class="bi bi-pen-fill"></i>
-    </button>
-    <button class="btn btn-danger" @click="onRemoveClick(item)">
-      <i class="bi bi-x"></i>
-    </button>
+    <div class="card card-body" style="margin-top: 10px;">
+      <div style="display: flex; justify-content: space-between;">
+        <div>{{ item.name }}</div>
+        <div>{{ item.type }}</div>
+        <div
+          class="btn-group"
+          role="group"
+          aria-label="Basic mixed styles example"
+        >
+          <button
+            class="btn btn-success"
+            @click="onSportEditClick(item)"
+            data-bs-toggle="modal"
+            data-bs-target="#editSportsModal"
+          >
+            <i class="bi bi-pen-fill"></i>
+          </button>
+          <button class="btn btn-danger" @click="onRemoveClick(item)">
+            <i class="bi bi-x"></i>
+          </button>
+        </div>
+      </div>
+    </div>
   </div>
 
   <div class="modal fade" id="editSportsModal" tabindex="-1">
