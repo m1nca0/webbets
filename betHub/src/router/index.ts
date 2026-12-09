@@ -5,14 +5,23 @@ import BetView from '@/views/BetView.vue'
 import EventView from '@/views/EventView.vue'
 import TeamView from '@/views/TeamView.vue'
 import TournametView from '@/views/TournametView.vue'
+// @ts-expect-error Vue single-file component types are provided by the Vue tooling.
+import LoginPage from '@/pages/LoginPage.vue'
+// @ts-expect-error Vue single-file component types are provided by the Vue tooling.
+import MainPage from '@/pages/MainPage.vue'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
   routes: [
     {
-      path: '/',
-      name: 'SportsView',
-      component: SportsView
+      path: '/main',
+      name: 'MainPage',
+      component: MainPage
+    },
+    {
+      path: '/login',
+      name: 'LoginPage',
+      component: LoginPage
     },
     {
       path: '/outcome',
@@ -38,6 +47,11 @@ const router = createRouter({
       path: '/tournamet',
       name: 'TournametView',
       component: TournametView
+    },
+    {
+      path: '/',
+      name: 'SportsView',
+      component: SportsView
     }
   ]
 })
