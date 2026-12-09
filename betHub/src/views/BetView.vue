@@ -9,7 +9,6 @@ onBeforeMount(() => {
 
 interface Bet {
   id: number;
-  coef: number;
   sum: number;
   outcome: number;
   outcome_name: string;
@@ -28,15 +27,13 @@ interface UserOption {
   username: string;
 }
 
-const betToAdd = ref<{ coef: number; sum: number; outcome: number; user: number }>({
-  coef: 0,
+const betToAdd = ref<{ sum: number; outcome: number; user: number }>({
   sum: 0,
   outcome: 0,
   user: 0,
 });
-const betToEdit = ref<{ id: number; coef: number; sum: number; outcome: number; user: number }>({
+const betToEdit = ref<{ id: number; sum: number; outcome: number; user: number }>({
   id: 0,
-  coef: 0,
   sum: 0,
   outcome: 0,
   user: 0,
@@ -92,18 +89,6 @@ onBeforeMount(async () => {
             type="number"
             step="0.01"
             class="form-control"
-            v-model="betToAdd.coef"
-            required
-          />
-          <label for="floatingInput">Коэффициент</label>
-        </div>
-      </div>
-      <div class="col">
-        <div class="form-floating">
-          <input
-            type="number"
-            step="0.01"
-            class="form-control"
             v-model="betToAdd.sum"
             required
           />
@@ -147,7 +132,6 @@ onBeforeMount(async () => {
   <div v-for="item in bets" class="bet-item">
     <div class="card card-body" style="margin-top: 10px;">
       <div style="display: flex; justify-content: space-between;">
-        <div>Коэффициент: {{ item.coef }}</div>
         <div>Сумма: {{ item.sum }}</div>
         <div>Исход: {{ item.outcome_name || "Не указан" }}</div>
         <div>Пользователь: {{ item.user_name || "Не указан" }}</div>
@@ -186,17 +170,6 @@ onBeforeMount(async () => {
         </div>
         <div class="modal-body">
           <div class="row">
-            <div class="col">
-              <div class="form-floating">
-                <input
-                  type="number"
-                  step="0.01"
-                  class="form-control"
-                  v-model="betToEdit.coef"
-                />
-                <label for="floatingInput">Коэффициент</label>
-              </div>
-            </div>
             <div class="col">
               <div class="form-floating">
                 <input

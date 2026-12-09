@@ -4,11 +4,11 @@ from bets.models import Bet, Outcome, Sport, Team, Tournamet, Event
 
 @admin.register(Bet)
 class BetAdmin(admin.ModelAdmin):
-    list_display = ["id", "coef", "sum", "outcome", "user"]
+    list_display = ["id", "sum", "outcome", "user"]
 
 @admin.register(Outcome)
 class OutcomeAdmin(admin.ModelAdmin):
-    list_display = ["id", "type", "result", "status", "event"]
+    list_display = ["id", "type", "coef", "result", "status", "event"]
 
 @admin.register(Sport)
 class SportAdmin(admin.ModelAdmin):

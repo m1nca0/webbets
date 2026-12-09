@@ -10,7 +10,8 @@ onBeforeMount(() => {
 interface Outcome {
   id: number;
   type: string;
-  result: boolean;
+  coef: number;
+  result: boolean | null;
   status: boolean;
   event: number;
   event_name: string;
@@ -25,26 +26,38 @@ interface EventOption {
   score_away: number;
 }
 
-const outcomeToAdd = ref<{ type: string; result: boolean; status: boolean; event: number }>({
+const outcomeToAdd = ref<{ type: string; coef: number; result: boolean | null; status: boolean; event: number }>({
   type: "",
-  result: false,
+  coef: 0,
+  result: null,
   status: false,
   event: 0,
 });
-const outcomeToEdit = ref<{ id: number; type: string; result: boolean; status: boolean; event: number }>({
+const outcomeToEdit = ref<{ id: number; type: string; coef: number; result: boolean | null; status: boolean; event: number }>({
   id: 0,
   type: "",
-  result: false,
+  coef: 0,
+  result: null,
   status: false,
   event: 0,
 });
 const outcomes = ref<Outcome[]>([]);
 const events = ref<EventOption[]>([]);
 
-const booleanList = ref([
+const resultOptions = [
   { value: true, name: "Да" },
   { value: false, name: "Нет" },
-]);
+  { value: null, name: "-" },
+];
+const booleanList = [
+  { value: true, name: "Да" },
+  { value: false, name: "Нет" },
+];
+
+function getResultLabel(result: boolean | null) {
+  if (result === null) return "-";
+  return result ? "Да" : "Нет";
+}
 
 async function fetchPageData() {
   const [outcomeResponse, eventResponse] = await Promise.all([
@@ -107,11 +120,23 @@ onBeforeMount(async () => {
           <label for="floatingInput">Тип</label>
         </div>
       </div>
+      <div class="col">
+        <div class="form-floating">
+          <input
+            type="number"
+            step="0.01"
+            class="form-control"
+            v-model="outcomeToAdd.coef"
+            required
+          />
+          <label for="floatingInput">Коэффициент</label>
+        </div>
+      </div>
       <div class="col-auto">
         <div class="form-floating">
-          <select class="form-select" v-model="outcomeToAdd.result" required>
-            <option :value="b.value" v-for="b in booleanList">
-              {{ b.name }}
+          <select class="form-select" v-model="outcomeToAdd.result">
+            <option :value="option.value" v-for="option in resultOptions">
+              {{ option.name }}
             </option>
           </select>
           <label for="floatingInput">Результат</label>
@@ -151,7 +176,8 @@ onBeforeMount(async () => {
     <div class="card card-body" style="margin-top: 10px;">
       <div style="display: flex; justify-content: space-between;">
         <div>{{ item.type }}</div>
-        <div>Результат: {{ item.result ? "Да" : "Нет" }}</div>
+        <div>Коэффициент: {{ item.coef }}</div>
+        <div>Результат: {{ getResultLabel(item.result) }}</div>
         <div>Статус: {{ item.status ? "Активен" : "Неактивен" }}</div>
         <div>{{ item.event_name || "Не указано" }}</div>
         <div
@@ -199,11 +225,22 @@ onBeforeMount(async () => {
                 <label for="floatingInput">Тип</label>
               </div>
             </div>
+            <div class="col">
+              <div class="form-floating">
+                <input
+                  type="number"
+                  step="0.01"
+                  class="form-control"
+                  v-model="outcomeToEdit.coef"
+                />
+                <label for="floatingInput">Коэффициент</label>
+              </div>
+            </div>
             <div class="col-auto">
               <div class="form-floating">
                 <select class="form-select" v-model="outcomeToEdit.result">
-                  <option :value="b.value" v-for="b in booleanList">
-                    {{ b.name }}
+                  <option :value="option.value" v-for="option in resultOptions">
+                    {{ option.name }}
                   </option>
                 </select>
                 <label for="floatingInput">Результат</label>

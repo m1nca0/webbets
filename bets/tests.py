@@ -40,13 +40,13 @@ class BetsViewTestCase(TestCase):
         )
         outcome = Outcome.objects.create(
             type="win", 
+            coef=3.0,
             result=True, 
             status=True, 
             event=event
         )
         user = User.objects.create(username="testuser")
         bet = Bet.objects.create(
-            coef=3.0, 
             sum=1000.0, 
             outcome=outcome, 
             user=user
@@ -55,7 +55,7 @@ class BetsViewTestCase(TestCase):
         r = self.client.get('/api/bets/')
         data = r.json()
         print(data)
-        assert bet.coef == data[0]['coef']
+        assert 'coef' not in data[0]
         assert bet.sum == data[0]['sum']
         assert bet.outcome.id == data[0]['outcome']
         assert bet.user.id == data[0]['user']
@@ -89,7 +89,8 @@ class BetsViewTestCase(TestCase):
             away_team = team2
         )
         outcome = Outcome.objects.create(
-            type="win", 
+            type="win",
+            coef=3.0,
             result=True, 
             status=True, 
             event=event
@@ -99,6 +100,7 @@ class BetsViewTestCase(TestCase):
         data = r.json()
         print(data)
         assert outcome.type == data[0]['type']
+        assert outcome.coef == data[0]['coef']
         assert outcome.result == data[0]['result']
         assert outcome.status == data[0]['status']
         assert outcome.event.id == data[0]['event']
@@ -182,14 +184,14 @@ class BetsViewTestCase(TestCase):
         team2 = baker.make(Team, sport=sport)
         tournamet = baker.make(Tournamet, sport=sport)
         event = baker.make(Event, tournamet=tournamet, home_team=team1, away_team=team2)
-        outcome = baker.make(Outcome, event=event)
+        outcome = baker.make(Outcome, event=event, coef=3.0)
         user = baker.make(User)
         bet = baker.make(Bet, outcome=outcome, user=user)
 
         r = self.client.get('/api/bets/')
         data = r.json()
         print(data)
-        assert bet.coef == data[0]['coef']
+        assert 'coef' not in data[0]
         assert bet.sum == data[0]['sum']
         assert bet.outcome.id == data[0]['outcome']
         assert bet.user.id == data[0]['user']
@@ -202,17 +204,40 @@ class BetsViewTestCase(TestCase):
         team2 = baker.make(Team, sport=sport)
         tournamet = baker.make(Tournamet, sport=sport)
         event = baker.make(Event, tournamet=tournamet, home_team=team1, away_team=team2)
-        outcome = baker.make(Outcome, event=event)
+        outcome = baker.make(Outcome, event=event, coef=2.5)
 
         r = self.client.get('/api/outcome/')
         data = r.json()
         print(data)
         assert outcome.type == data[0]['type']
+        assert outcome.coef == data[0]['coef']
         assert outcome.result == data[0]['result']
         assert outcome.status == data[0]['status']
         assert outcome.event.id == data[0]['event']
         assert outcome.id == data[0]['id']
         assert len(data) == 1
+
+    def test_outcome_result_supports_yes_no_and_unset(self):
+        outcome = baker.make(Outcome, result=True)
+
+        for result in (True, False, None):
+            response = self.client.put(
+                f"/api/outcome/{outcome.id}/",
+                {
+                    "type": outcome.type,
+                    "coef": outcome.coef,
+                    "result": result,
+                    "status": outcome.status,
+                    "event": outcome.event_id,
+                },
+                content_type="application/json",
+            )
+
+            self.assertEqual(response.status_code, 200)
+            self.assertIs(response.json()["result"], result)
+
+        outcome.refresh_from_db()
+        self.assertIsNone(outcome.result)
 
     def test_create_list_sports(self):
         sport = baker.make(Sport)
@@ -440,6 +465,7 @@ class BetsViewTestCase(TestCase):
 
         r = self.client.put(f"/api/outcome/{outcome.id}/", {
             "type": "Updated Outcome Type", 
+            "coef": outcome.coef + 1.0,
             "result": outcome.result,
             "status": outcome.status,
             "event": outcome.event.id
@@ -450,9 +476,11 @@ class BetsViewTestCase(TestCase):
         r = self.client.get(f"/api/outcome/{outcome.id}/")
         data = r.json()
         assert data['type'] == "Updated Outcome Type"
+        assert data['coef'] == (outcome.coef + 1.0)
 
         outcome.refresh_from_db()
         assert data["type"] == outcome.type
+        assert data["coef"] == outcome.coef
 
     def test_update_bet(self):
         sport = baker.make(Sport)
@@ -471,10 +499,9 @@ class BetsViewTestCase(TestCase):
 
         r = self.client.get(f"/api/bets/{bet.id}/")
         data = r.json()
-        assert data['coef'] == bet.coef
+        assert 'coef' not in data
 
         r = self.client.put(f"/api/bets/{bet.id}/", {
-            "coef": bet.coef + 1.0, 
             "sum": bet.sum,
             "outcome": bet.outcome.id,
             "user": bet.user.id
@@ -484,10 +511,10 @@ class BetsViewTestCase(TestCase):
 
         r = self.client.get(f"/api/bets/{bet.id}/")
         data = r.json()
-        assert data['coef'] == (bet.coef + 1.0)
+        assert 'coef' not in data
 
         bet.refresh_from_db()
-        assert data["coef"] == bet.coef
+        assert data["sum"] == bet.sum
 
     def test_update_tournamet(self):
         sport = baker.make(Sport)

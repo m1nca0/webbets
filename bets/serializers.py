@@ -23,7 +23,7 @@ class OutcomeSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Outcome
-        fields = ['id', 'type', 'result', 'status', 'event', 'event_name']
+        fields = ['id', 'type', 'coef', 'result', 'status', 'event', 'event_name']
 
     def get_event_name(self, obj):
         event = obj.event
@@ -47,7 +47,7 @@ class BetSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Bet
-        fields = ['id', 'coef', 'sum', 'outcome', 'outcome_name', 'user', 'user_name']
+        fields = ['id', 'sum', 'outcome', 'outcome_name', 'user', 'user_name']
 
     def get_outcome_name(self, obj):
         outcome = obj.outcome

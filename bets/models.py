@@ -23,7 +23,8 @@ class Profile(models.Model):
 
 class Outcome(models.Model):
     type = models.TextField()
-    result = models.BooleanField()
+    coef = models.FloatField(default=0)
+    result = models.BooleanField(null=True, blank=True)
     status = models.BooleanField()
     event = models.ForeignKey("Event", on_delete=models.CASCADE, null = True)
 
@@ -35,7 +36,6 @@ class Outcome(models.Model):
         return self.type + " " + str(self.result) + " " + str(self.status) + " " + self.event.tournamet.name
 
 class Bet(models.Model):
-    coef = models.FloatField()
     sum = models.FloatField()
     outcome = models.ForeignKey("Outcome", on_delete=models.CASCADE, null=True)
     user = models.ForeignKey(
