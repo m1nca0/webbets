@@ -5,6 +5,7 @@ from bets.models import Bet
 from bets.models import Event
 from bets.models import Team
 from bets.models import Tournamet
+from bets.models import TournametPhoto
 from django.contrib.auth.models import User
 
 
@@ -76,9 +77,23 @@ class TeamSerializer(serializers.ModelSerializer):
         model = Team
         fields = ['id', 'name', 'sport', 'sport_name', 'picture']
 
+class TournametPhotoSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = TournametPhoto
+        fields = ['id', 'picture']
+
+
 class TournametSerializer(serializers.ModelSerializer):
     sport_name = serializers.CharField(source='sport.name', read_only=True, allow_null=True)
+    photos = TournametPhotoSerializer(many=True, read_only=True)
+    picture = serializers.SerializerMethodField()
 
     class Meta:
         model = Tournamet
-        fields = ['id', 'name', 'sport', 'sport_name', 'country', 'picture']
+        fields = ['id', 'name', 'sport', 'sport_name', 'country', 'picture', 'photos']
+
+    def get_picture(self, obj):
+        photo = next(iter(obj.photos.all()), None)
+        if photo is None:
+            return None
+        return TournametPhotoSerializer(photo, context=self.context).data['picture']

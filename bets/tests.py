@@ -1,7 +1,11 @@
+import tempfile
+
 from django.test import TestCase
+from django.core.files.uploadedfile import SimpleUploadedFile
 from bets.models import Bet, Outcome, Sport, Team, Tournamet, Event
 from django.contrib.auth.models import User
 from model_bakery import baker
+from rest_framework.test import APIClient
 # Create your tests here.
 
 class BetsViewTestCase(TestCase):
@@ -275,6 +279,44 @@ class BetsViewTestCase(TestCase):
         assert data[0]['name'] == tournamet.name
         assert data[0]['sport'] == sport.id
         assert data[0]['country'] == tournamet.country
+
+    def test_create_and_extend_tournamet_photo_gallery(self):
+        sport = baker.make(Sport)
+        client = APIClient()
+
+        with tempfile.TemporaryDirectory() as media_root:
+            with self.settings(MEDIA_ROOT=media_root):
+                response = client.post(
+                    "/api/tournamet/",
+                    {
+                        "name": "Test tournament",
+                        "sport": sport.id,
+                        "country": "Test country",
+                        "pictures": [
+                            SimpleUploadedFile("first.jpg", b"first", content_type="image/jpeg"),
+                            SimpleUploadedFile("second.jpg", b"second", content_type="image/jpeg"),
+                        ],
+                    },
+                    format="multipart",
+                )
+
+                self.assertEqual(response.status_code, 201, response.content)
+                tournamet_id = response.json()["id"]
+                self.assertEqual(len(response.json()["photos"]), 2)
+                self.assertEqual(response.json()["picture"], response.json()["photos"][0]["picture"])
+
+                update_response = client.patch(
+                    f"/api/tournamet/{tournamet_id}/",
+                    {
+                        "pictures": [
+                            SimpleUploadedFile("third.jpg", b"third", content_type="image/jpeg"),
+                        ],
+                    },
+                    format="multipart",
+                )
+
+                self.assertEqual(update_response.status_code, 200, update_response.content)
+                self.assertEqual(len(update_response.json()["photos"]), 3)
 
     def test_create_list_events(self):
         sport = baker.make(Sport)

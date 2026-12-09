@@ -105,11 +105,18 @@ class Tournamet(models.Model):
     name = models.TextField()
     sport = models.ForeignKey("Sport", on_delete=models.CASCADE, null=True)
     country = models.TextField()
-    picture = models.ImageField("Изображение", null=True, upload_to="tournamet_logo")
     class Meta:
         verbose_name = "Турнир"
         verbose_name_plural = "Турниры"
 
     def __str__(self) -> str:
         return self.name
+
+class TournametPhoto(models.Model):
+    tournamet = models.ForeignKey(
+        Tournamet,
+        on_delete=models.CASCADE,
+        related_name="photos",
+    )
+    picture = models.ImageField("Изображение", upload_to="tournamet_logo")
 

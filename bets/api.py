@@ -8,6 +8,7 @@ from bets.models import Bet
 from bets.models import Event
 from bets.models import Team
 from bets.models import Tournamet
+from bets.models import TournametPhoto
 
 from bets.serializers import SportSerializer
 from bets.serializers import OutcomeSerializer
@@ -79,5 +80,20 @@ class TournametViewset(
     mixins.RetrieveModelMixin,
     mixins.ListModelMixin,
     GenericViewSet):
-    queryset = Tournamet.objects.all()
+    queryset = Tournamet.objects.prefetch_related("photos")
     serializer_class = TournametSerializer
+
+    def perform_create(self, serializer):
+        tournamet = serializer.save()
+        self._save_photos(tournamet)
+
+    def perform_update(self, serializer):
+        tournamet = serializer.save()
+        self._save_photos(tournamet)
+
+    def _save_photos(self, tournamet):
+        photos = self.request.FILES.getlist("pictures")
+        if not photos and self.request.FILES.get("picture"):
+            photos = [self.request.FILES["picture"]]
+        for photo in photos:
+            TournametPhoto.objects.create(tournamet=tournamet, picture=photo)

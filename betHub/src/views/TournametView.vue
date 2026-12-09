@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onBeforeMount, ref } from "vue";
+import { onBeforeMount, onBeforeUnmount, ref } from "vue";
 import axios from "axios";
 import Cookies from "js-cookie";
 
@@ -14,11 +14,22 @@ interface Tournamet {
   sport_name: string | null;
   country: string;
   picture: string | null;
+  photos: TournametPhoto[];
+}
+
+interface TournametPhoto {
+  id: number;
+  picture: string;
 }
 
 interface Sport {
   id: number;
   name: string;
+}
+
+interface PendingPicture {
+  file: File;
+  previewUrl: string;
 }
 
 const tournametToAdd = ref<{ name: string; sport: number; country: string }>({
@@ -31,21 +42,19 @@ const tournametToEdit = ref<{
   name: string;
   sport: number;
   country: string;
-  picture: string | null;
 }>({
   id: 0,
   name: "",
   sport: 0,
   country: "",
-  picture: null,
 });
 const tournamets = ref<Tournamet[]>([]);
 const sports = ref<Sport[]>([]);
 
 const tournametPictureRef = ref<HTMLInputElement | null>(null);
-const tournametAddImageUrl = ref<string | null>(null);
+const tournametAddPictures = ref<PendingPicture[]>([]);
 const tournametEditPictureRef = ref<HTMLInputElement | null>(null);
-const tournametEditImageUrl = ref<string | null>(null);
+const tournametEditPictures = ref<PendingPicture[]>([]);
 
 async function fetchPageData() {
   const [tournametResponse, sportResponse] = await Promise.all([
@@ -58,11 +67,10 @@ async function fetchPageData() {
 
 async function onTournametsToAdd() {
   const formData = new FormData();
-  const picture = tournametPictureRef.value?.files?.[0];
-  if (!picture) {
-    throw new Error("Не выбрано изображение турнира.");
+  if (tournametAddPictures.value.length === 0) {
+    throw new Error("Не выбрано ни одной фотографии турнира.");
   }
-  formData.append("picture", picture);
+  tournametAddPictures.value.forEach(({ file }) => formData.append("pictures", file));
   formData.set("name", tournametToAdd.value.name);
   formData.set("sport", String(tournametToAdd.value.sport));
   formData.set("country", tournametToAdd.value.country);
@@ -72,6 +80,7 @@ async function onTournametsToAdd() {
       "Content-Type": "multipart/form-data",
     },
   });
+  clearPendingPictures(tournametAddPictures);
   await fetchPageData();
 }
 
@@ -82,7 +91,7 @@ async function onRemoveClick(tournamet: Tournamet) {
 
 async function onTournametEditClick(tournamet: Tournamet) {
   tournametToEdit.value = { ...tournamet };
-  tournametEditImageUrl.value = tournamet.picture;
+  clearPendingPictures(tournametEditPictures);
   if (tournametEditPictureRef.value) {
     tournametEditPictureRef.value.value = "";
   }
@@ -95,35 +104,48 @@ async function onUpdateTournamet() {
   formData.set("sport", String(sport));
   formData.set("country", country);
 
-  const picture = tournametEditPictureRef.value?.files?.[0];
-  if (picture) {
-    formData.set("picture", picture);
-  }
+  tournametEditPictures.value.forEach(({ file }) => formData.append("pictures", file));
 
   await axios.patch(`/api/tournamet/${id}/`, formData, {
     headers: {
       "Content-Type": "multipart/form-data",
     },
   });
+  clearPendingPictures(tournametEditPictures);
   await fetchPageData();
 }
 
 function tournametAddPictureChange() {
-  const picture = tournametPictureRef.value?.files?.[0];
-  if (picture) {
-    tournametAddImageUrl.value = URL.createObjectURL(picture);
-  }
+  addSelectedPictures(tournametAddPictures, tournametPictureRef.value);
 }
 
 function tournametEditPictureChange() {
-  const picture = tournametEditPictureRef.value?.files?.[0];
-  if (picture) {
-    tournametEditImageUrl.value = URL.createObjectURL(picture);
+  addSelectedPictures(tournametEditPictures, tournametEditPictureRef.value);
+}
+
+function addSelectedPictures(target: typeof tournametAddPictures, input: HTMLInputElement | null) {
+  const files = Array.from(input?.files ?? []);
+  target.value = [
+    ...target.value,
+    ...files.map((file) => ({ file, previewUrl: URL.createObjectURL(file) })),
+  ];
+  if (input) {
+    input.value = "";
   }
+}
+
+function clearPendingPictures(target: typeof tournametAddPictures) {
+  target.value.forEach(({ previewUrl }) => URL.revokeObjectURL(previewUrl));
+  target.value = [];
 }
 
 onBeforeMount(async () => {
   await fetchPageData();
+});
+
+onBeforeUnmount(() => {
+  clearPendingPictures(tournametAddPictures);
+  clearPendingPictures(tournametEditPictures);
 });
 </script>
 
@@ -146,17 +168,18 @@ onBeforeMount(async () => {
           type="file"
           class="form-control"
           ref="tournametPictureRef"
-          required
+          multiple
           accept="image/*"
           @change="tournametAddPictureChange"
         />
       </div>
-      <div class="col-auto">
+      <div v-if="tournametAddPictures.length" class="col-12 d-flex flex-wrap gap-2">
         <img
-          v-if="tournametAddImageUrl"
-          :src="tournametAddImageUrl"
+          v-for="(picture, index) in tournametAddPictures"
+          :key="picture.previewUrl"
+          :src="picture.previewUrl"
           style="max-height: 60px"
-          alt="Изображение турнира"
+          :alt="`Предпросмотр фотографии ${index + 1}`"
         />
       </div>
       <div class="col-auto">
@@ -194,16 +217,16 @@ onBeforeMount(async () => {
     <div class="card card-body" style="margin-top: 10px;">
       <div style="display: flex; justify-content: space-between;">
         <div>Название: {{ item.name }}</div>
-        <div v-show="item.picture">
+        <div v-if="item.photos.length">
           <button
             type="button"
             class="btn p-0 border-0"
             data-bs-toggle="modal"
             :data-bs-target="`#tournametPictureModal-${item.id}`"
-            :aria-label="`Открыть изображение турнира ${item.name}`"
+            :aria-label="`Открыть фотографии турнира ${item.name}`"
           >
             <img
-              :src="item.picture || undefined"
+              :src="item.photos[0]?.picture"
               style="max-height: 60px"
               alt=""
             />
@@ -237,17 +260,56 @@ onBeforeMount(async () => {
       aria-hidden="true"
     >
       <div class="modal-dialog modal-fullscreen">
-        <div class="modal-content bg-dark" data-bs-dismiss="modal">
-          <div
-            class="modal-body d-flex align-items-center justify-content-center p-0"
-          >
-            <img
-              :src="item.picture || undefined"
-              class="img-fluid"
-              style="max-height: 100vh; max-width: 100vw; object-fit: contain"
-              :alt="`Изображение турнира ${item.name}`"
-              @click.stop
-            />
+        <div class="modal-content bg-dark">
+          <button
+            type="button"
+            class="btn-close btn-close-white position-absolute top-0 end-0 m-3"
+            data-bs-dismiss="modal"
+            aria-label="Закрыть"
+            style="z-index: 2"
+          ></button>
+          <div class="modal-body p-0">
+            <div
+              :id="`tournametCarousel-${item.id}`"
+              class="carousel slide tournamet-carousel"
+              data-bs-interval="false"
+            >
+              <div class="carousel-inner">
+                <div
+                  v-for="(photo, index) in item.photos"
+                  :key="photo.id"
+                  class="carousel-item"
+                  :class="{ active: index === 0 }"
+                >
+                  <img
+                    :src="photo.picture"
+                    class="d-block mx-auto"
+                    :alt="`Фотография ${index + 1} турнира ${item.name}`"
+                    @click.stop
+                  />
+                </div>
+              </div>
+              <template v-if="item.photos.length > 1">
+                <button
+                  class="carousel-control-prev"
+                  type="button"
+                  :data-bs-target="`#tournametCarousel-${item.id}`"
+                  data-bs-slide="prev"
+                  :aria-label="`Предыдущая фотография турнира ${item.name}`"
+                >
+                  <span class="carousel-control-prev-icon" aria-hidden="true"></span>
+                </button>
+                <button
+                  class="carousel-control-next"
+                  type="button"
+                  :data-bs-target="`#tournametCarousel-${item.id}`"
+                  data-bs-slide="next"
+                  :aria-label="`Следующая фотография турнира ${item.name}`"
+                >
+                  <span class="carousel-control-next-icon" aria-hidden="true"></span>
+                </button>
+              </template>
+            </div>
           </div>
         </div>
       </div>
@@ -306,15 +368,23 @@ onBeforeMount(async () => {
                 type="file"
                 class="form-control"
                 ref="tournametEditPictureRef"
+                multiple
                 accept="image/*"
                 @change="tournametEditPictureChange"
               />
-              <img
-                v-if="tournametEditImageUrl"
-                :src="tournametEditImageUrl"
-                style="max-height: 60px; margin-top: 10px"
-                alt="Изображение турнира"
-              />
+              <div
+                v-if="tournametEditPictures.length"
+                class="d-flex flex-wrap gap-2"
+                style="margin-top: 10px"
+              >
+                <img
+                  v-for="(picture, index) in tournametEditPictures"
+                  :key="picture.previewUrl"
+                  :src="picture.previewUrl"
+                  style="max-height: 60px"
+                  :alt="`Предпросмотр фотографии ${index + 1}`"
+                />
+              </div>
             </div>
           </div>
         </div>
@@ -340,4 +410,16 @@ onBeforeMount(async () => {
   </div>
 </template>
 
-<style scoped></style>
+<style scoped>
+.tournamet-carousel,
+.tournamet-carousel .carousel-inner,
+.tournamet-carousel .carousel-item {
+  height: 100%;
+}
+
+.tournamet-carousel .carousel-item img {
+  max-width: 100vw;
+  max-height: 100vh;
+  object-fit: contain;
+}
+</style>

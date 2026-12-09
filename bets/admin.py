@@ -1,5 +1,5 @@
 from django.contrib import admin
-from bets.models import Bet, Outcome, Sport, Team, Tournamet, Event
+from bets.models import Bet, Outcome, Sport, Team, Tournamet, TournametPhoto, Event
 # Register your models here.
 
 @admin.register(Bet)
@@ -22,6 +22,11 @@ class EventAdmin(admin.ModelAdmin):
 class TeamAdmin(admin.ModelAdmin):
     list_display = ["id", "name", "sport"]
 
+class TournametPhotoInline(admin.TabularInline):
+    model = TournametPhoto
+    extra = 0
+
 @admin.register(Tournamet)
 class TournametAdmin(admin.ModelAdmin):
     list_display = ["id", "name", "sport", "country"]
+    inlines = [TournametPhotoInline]
