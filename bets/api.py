@@ -1,5 +1,6 @@
 from rest_framework.viewsets import GenericViewSet
 from rest_framework.decorators import action
+from rest_framework.permissions import IsAuthenticatedOrReadOnly
 from rest_framework.response import Response
 from rest_framework import mixins
 from django.contrib.auth.models import User
@@ -58,6 +59,19 @@ class BetViewset(
     GenericViewSet):
     queryset = Bet.objects.all()
     serializer_class = BetSerializer
+    permission_classes = [IsAuthenticatedOrReadOnly]
+
+    def get_queryset(self):
+        queryset = self.queryset.select_related('user', 'outcome')
+        user = self.request.user
+        if not user.is_authenticated:
+            return queryset.none()
+        if user.is_superuser:
+            return queryset
+        return queryset.filter(user=user)
+
+    def perform_create(self, serializer):
+        serializer.save(user=self.request.user)
 
 class EventViewset(
     mixins.CreateModelMixin,

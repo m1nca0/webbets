@@ -27,12 +27,16 @@ interface UserOption {
   username: string;
 }
 
-const betToAdd = ref<{ sum: number; outcome: number; user: number }>({
+const betToAdd = ref<{ sum: number; outcome: number }>({
   sum: 0,
   outcome: 0,
-  user: 0,
 });
-const betToEdit = ref<{ id: number; sum: number; outcome: number; user: number }>({
+const betToEdit = ref<{
+  id: number;
+  sum: number;
+  outcome: number;
+  user: number;
+}>({
   id: 0,
   sum: 0,
   outcome: 0,
@@ -55,7 +59,8 @@ async function fetchPageData() {
 
 async function onBetsToAdd() {
   await axios.post("/api/bets/", {
-    ...betToAdd.value,
+    sum: betToAdd.value.sum,
+    outcome: betToAdd.value.outcome,
   });
   await fetchPageData();
 }
@@ -97,30 +102,17 @@ onBeforeMount(async () => {
       </div>
       <div class="col-auto">
         <div class="form-floating">
-          <select
-            class="form-select"
-            v-model="betToAdd.outcome"
-            required
-          >
-            <option :value="outcome.id" v-for="outcome in outcomes" :key="outcome.id">
-              {{ outcome.type }}{{ outcome.event_name ? ` — ${outcome.event_name}` : "" }}
+          <select class="form-select" v-model="betToAdd.outcome" required>
+            <option
+              :value="outcome.id"
+              v-for="outcome in outcomes"
+              :key="outcome.id"
+            >
+              {{ outcome.type
+              }}{{ outcome.event_name ? ` — ${outcome.event_name}` : "" }}
             </option>
           </select>
           <label for="floatingInput">Исход</label>
-        </div>
-      </div>
-      <div class="col-auto">
-        <div class="form-floating">
-          <select
-            class="form-select"
-            v-model="betToAdd.user"
-            required
-          >
-            <option :value="user.id" v-for="user in users" :key="user.id">
-              {{ user.username }}
-            </option>
-          </select>
-          <label for="floatingInput">Пользователь</label>
         </div>
       </div>
       <div class="col-auto">
@@ -130,8 +122,8 @@ onBeforeMount(async () => {
   </form>
 
   <div v-for="item in bets" class="bet-item">
-    <div class="card card-body" style="margin-top: 10px;">
-      <div style="display: flex; justify-content: space-between;">
+    <div class="card card-body" style="margin-top: 10px">
+      <div style="display: flex; justify-content: space-between">
         <div>Сумма: {{ item.sum }}</div>
         <div>Исход: {{ item.outcome_name || "Не указан" }}</div>
         <div>Пользователь: {{ item.user_name || "Не указан" }}</div>
@@ -183,12 +175,14 @@ onBeforeMount(async () => {
             </div>
             <div class="col-auto">
               <div class="form-floating">
-                <select
-                  class="form-select"
-                  v-model="betToEdit.outcome"
-                >
-                  <option :value="outcome.id" v-for="outcome in outcomes" :key="outcome.id">
-                    {{ outcome.type }}{{ outcome.event_name ? ` — ${outcome.event_name}` : "" }}
+                <select class="form-select" v-model="betToEdit.outcome">
+                  <option
+                    :value="outcome.id"
+                    v-for="outcome in outcomes"
+                    :key="outcome.id"
+                  >
+                    {{ outcome.type
+                    }}{{ outcome.event_name ? ` — ${outcome.event_name}` : "" }}
                   </option>
                 </select>
                 <label for="floatingInput">Исход</label>
@@ -196,10 +190,7 @@ onBeforeMount(async () => {
             </div>
             <div class="col-auto">
               <div class="form-floating">
-                <select
-                  class="form-select"
-                  v-model="betToEdit.user"
-                >
+                <select class="form-select" v-model="betToEdit.user">
                   <option :value="user.id" v-for="user in users" :key="user.id">
                     {{ user.username }}
                   </option>

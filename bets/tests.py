@@ -38,7 +38,82 @@ class ProfileLoginTestCase(TestCase):
         self.assertFalse(response.json()["success"])
 
 
+class BetCreationTestCase(TestCase):
+    def test_new_bet_uses_authenticated_user_instead_of_submitted_user(self):
+        creator = User.objects.create_user(username="bet-creator", password="password")
+        another_user = User.objects.create_user(username="another-user", password="password")
+        outcome = baker.make(Outcome)
+        self.client.force_login(creator)
+
+        response = self.client.post(
+            "/api/bets/",
+            {
+                "sum": 25,
+                "outcome": outcome.id,
+                "user": another_user.id,
+            },
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, 201, response.content)
+        bet = Bet.objects.get(pk=response.json()["id"])
+        self.assertEqual(bet.user, creator)
+
+    def test_anonymous_user_cannot_create_bet(self):
+        outcome = baker.make(Outcome)
+
+        response = self.client.post(
+            "/api/bets/",
+            {"sum": 25, "outcome": outcome.id},
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, 403)
+
+
+class BetVisibilityTestCase(TestCase):
+    def setUp(self):
+        self.user = User.objects.create_user(username="bet-user", password="password")
+        self.other_user = User.objects.create_user(username="other-bet-user", password="password")
+        self.admin = User.objects.create_superuser(username="bet-admin", password="password")
+        self.own_bet = baker.make(Bet, user=self.user)
+        self.other_bet = baker.make(Bet, user=self.other_user)
+
+    def test_user_only_sees_their_own_bets(self):
+        self.client.force_login(self.user)
+
+        response = self.client.get("/api/bets/")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual([bet["id"] for bet in response.json()], [self.own_bet.id])
+        self.assertEqual(
+            self.client.get(f"/api/bets/{self.other_bet.id}/").status_code,
+            404,
+        )
+
+    def test_superuser_sees_all_users_bets(self):
+        self.client.force_login(self.admin)
+
+        response = self.client.get("/api/bets/")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            {bet["id"] for bet in response.json()},
+            {self.own_bet.id, self.other_bet.id},
+        )
+
+    def test_anonymous_user_sees_no_bets(self):
+        response = self.client.get("/api/bets/")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json(), [])
+
+
 class BetsViewTestCase(TestCase):
+    def setUp(self):
+        admin = User.objects.create_superuser(username="test-admin", password="test-password")
+        self.client.force_login(admin)
+
     def test_list(self):
         self.assertEqual(1,1)
 
@@ -573,6 +648,7 @@ class BetsViewTestCase(TestCase):
         data = r.json()
         assert 'coef' not in data
 
+        self.client.force_login(user)
         r = self.client.put(f"/api/bets/{bet.id}/", {
             "sum": bet.sum,
             "outcome": bet.outcome.id,

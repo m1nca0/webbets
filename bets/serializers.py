@@ -46,6 +46,13 @@ class BetSerializer(serializers.ModelSerializer):
     outcome_name = serializers.SerializerMethodField()
     user_name = serializers.CharField(source='user.username', read_only=True, allow_null=True)
 
+    def get_fields(self):
+        fields = super().get_fields()
+        request = self.context.get('request')
+        if request and not request.user.is_superuser:
+            fields['user'].read_only = True
+        return fields
+
     class Meta:
         model = Bet
         fields = ['id', 'sum', 'outcome', 'outcome_name', 'user', 'user_name']
