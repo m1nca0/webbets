@@ -8,6 +8,36 @@ from model_bakery import baker
 from rest_framework.test import APIClient
 # Create your tests here.
 
+class ProfileLoginTestCase(TestCase):
+    def test_login_with_valid_credentials_sets_session(self):
+        user = User.objects.create_user(username="login-test", password="correct-password")
+
+        response = self.client.post(
+            "/api/profile/login/",
+            {"username": user.username, "password": "correct-password"},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(response.json()["success"])
+
+        profile_response = self.client.get("/api/profile/me/")
+        self.assertEqual(profile_response.status_code, 200)
+        self.assertTrue(profile_response.json()["is_authenticated"])
+        self.assertEqual(profile_response.json()["username"], user.username)
+        self.assertIsNone(profile_response.json()["group"])
+
+    def test_login_with_invalid_credentials_returns_forbidden(self):
+        User.objects.create_user(username="login-test", password="correct-password")
+
+        response = self.client.post(
+            "/api/profile/login/",
+            {"username": "login-test", "password": "wrong-password"},
+        )
+
+        self.assertEqual(response.status_code, 403)
+        self.assertFalse(response.json()["success"])
+
+
 class BetsViewTestCase(TestCase):
     def test_list(self):
         self.assertEqual(1,1)

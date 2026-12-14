@@ -24,13 +24,7 @@ from django.urls import path, include
 from rest_framework.routers import DefaultRouter
 
 from bets import views
-from bets.api import SportsViewset
-from bets.api import OutcomeViewset
-from bets.api import BetViewset
-from bets.api import EventViewset
-from bets.api import TeamViewset
-from bets.api import TournametViewset
-from bets.api import UserViewset
+from bets.api import SportsViewset, OutcomeViewset, BetViewset, EventViewset, TeamViewset, TournametViewset, UserViewset, ProfileViewSet
 
 router = DefaultRouter()
 router.register('sports', SportsViewset, basename='sports')
@@ -41,10 +35,12 @@ router.register('event', EventViewset, basename='event')
 router.register('team', TeamViewset, basename='team')
 router.register('tournamet', TournametViewset, basename='tournamet')
 router.register('users', UserViewset, basename='users')
+router.register('profile', ProfileViewSet, basename='profile')
 
 
 urlpatterns = [
     path('sports/', views.ShowSportsView.as_view()),
     path('admin/', admin.site.urls),
     path('api/', include(router.urls)),
-] + static(settings.MEDIA_URL, document_root = settings.MEDIA_ROOT)
+] + static(settings.MEDIA_URL, document_root = settings.MEDIA_ROOT) \
++ static(settings.STATIC_URL, document_root = settings.STATIC_ROOT)
