@@ -1,3 +1,5 @@
 django==4.2.30
 djangorestframework==3.16.1
 pytest-django==4.16.0
+django-debug-toolbar == 6.1.0
+transliterate == 1.10.2

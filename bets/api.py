@@ -8,22 +8,9 @@ from django.contrib.auth import logout as django_logout
 from django.contrib.auth import login as django_login
 from django.contrib.auth import authenticate
 
-from bets.models import Sport
-from bets.models import Outcome
-from bets.models import Bet
-from bets.models import Event
-from bets.models import Team
-from bets.models import Tournamet
-from bets.models import TournametPhoto
-from bets.models import Profile
+from bets.models import Sport, Outcome, Bet, Event, Team, Tournamet, TournametPhoto, Profile
 
-from bets.serializers import SportSerializer
-from bets.serializers import OutcomeSerializer
-from bets.serializers import BetSerializer
-from bets.serializers import EventSerializer
-from bets.serializers import TeamSerializer
-from bets.serializers import TournametSerializer
-from bets.serializers import UserSerializer
+from bets.serializers import SportSerializer, OutcomeSerializer, BetSerializer, EventSerializer, TeamSerializer, TournametSerializer, UserSerializer
 
 
 class UserViewset(mixins.ListModelMixin, GenericViewSet):
