@@ -46,6 +46,16 @@ const bets = ref<Bet[]>([]);
 const outcomes = ref<OutcomeOption[]>([]);
 const users = ref<UserOption[]>([]);
 
+const betStats = ref<{
+  total_bets: number;
+  total_sum: number;
+  average_bet_sum: number;
+}>({
+  total_bets: 0,
+  total_sum: 0,
+  average_bet_sum: 0
+});
+
 const page = ref(0);
 const pageItemsCount = ref(10);
 const pagesCount = computed(() => {
@@ -70,17 +80,24 @@ async function fetchPageData() {
   users.value = userResponse.data;
 }
 
+async function fetchBetStats() {
+  const r = await axios.get("/api/bets/stats")
+  betStats.value = r.data;
+}
+
 async function onBetsToAdd() {
   await axios.post("/api/bets/", {
     sum: betToAdd.value.sum,
     outcome: betToAdd.value.outcome,
   });
   await fetchPageData();
+  await fetchBetStats();
 }
 
 async function onRemoveClick(bet: Bet) {
   await axios.delete(`/api/bets/${bet.id}/`);
   await fetchPageData();
+  await fetchBetStats();
 }
 
 async function onBetEditClick(bet: Bet) {
@@ -91,14 +108,42 @@ async function onUpdateBet() {
   const { id, ...bet } = betToEdit.value;
   await axios.put(`/api/bets/${id}/`, bet);
   await fetchPageData();
+  await fetchBetStats();
 }
 
 onBeforeMount(async () => {
   await fetchPageData();
+  await fetchBetStats();
 });
 </script>
 
 <template>
+  <div class="row">
+    <div class="col">
+      <div class="card">
+        <p class="card-header">Всего ставок</p>
+        <div class="card-body">
+          <h4 class="card-title">{{ betStats.total_bets }}</h4>
+        </div>
+      </div>
+    </div>
+    <div class="col">
+      <div class="card">
+        <p class="card-header">Общая сумма</p>
+        <div class="card-body">
+          <h4 class="card-title">{{ betStats.total_sum }}</h4>
+        </div>
+      </div>
+    </div>
+    <div class="col">
+      <div class="card">
+        <p class="card-header">Средняя ставка</p>
+        <div class="card-body">
+          <h4 class="card-title">{{ betStats.average_bet_sum }}</h4>
+        </div>
+      </div>
+    </div>
+  </div>
   <form @submit.prevent.stop="onBetsToAdd" style="margin-bottom: 15px; margin-top: 15px;">
     <div class="row">
       <div class="col">

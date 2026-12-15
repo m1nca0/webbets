@@ -38,6 +38,12 @@ const teamToEdit = ref<{
 const teams = ref<Team[]>([]);
 const sports = ref<Sport[]>([]);
 
+const teamStats = ref<{
+  total_teams: number;
+}>({
+  total_teams: 0
+});
+
 const page = ref(0);
 const pageItemsCount = ref(10);
 const pagesCount = computed(() => {
@@ -65,6 +71,11 @@ async function fetchPageData() {
   sports.value = sportResponse.data;
 }
 
+async function fetchTeamStats() {
+  const r = await axios.get("/api/team/stats")
+  teamStats.value = r.data;
+}
+
 async function onTeamsToAdd() {
   const formData = new FormData();
 
@@ -77,11 +88,13 @@ async function onTeamsToAdd() {
     }
   });
   await fetchPageData();
+  await fetchTeamStats();
 }
 
 async function onRemoveClick(team: Team) {
   await axios.delete(`/api/team/${team.id}/`);
   await fetchPageData();
+  await fetchTeamStats();
 }
 
 async function onTeamEditClick(team: Team) {
@@ -109,6 +122,7 @@ async function onUpdateTeam() {
     },
   });
   await fetchPageData();
+  await fetchTeamStats();
 }
 
 async function teamsAddPictureChange() {
@@ -124,10 +138,21 @@ function teamEditPictureChange() {
 
 onBeforeMount(async () => {
   await fetchPageData();
+  await fetchTeamStats();
 });
 </script>
 
 <template>
+  <div class="row">
+    <div class="col">
+      <div class="card">
+        <p class="card-header">Всего команд</p>
+        <div class="card-body">
+          <h4 class="card-title">{{ teamStats.total_teams }}</h4>
+        </div>
+      </div>
+    </div>
+  </div>
   <form @submit.prevent.stop="onTeamsToAdd" style="margin-bottom: 15px; margin-top: 15px;">
     <div class="row">
       <div class="col">

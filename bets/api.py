@@ -7,6 +7,8 @@ from django.contrib.auth.models import User
 from django.contrib.auth import logout as django_logout
 from django.contrib.auth import login as django_login
 from django.contrib.auth import authenticate
+from rest_framework import serializers
+from django.db.models import Avg, Count, Max, Min, Sum, F
 
 from bets.models import Sport, Outcome, Bet, Event, Team, Tournamet, TournametPhoto, Profile
 
@@ -17,6 +19,26 @@ class UserViewset(mixins.ListModelMixin, GenericViewSet):
     queryset = User.objects.all()
     serializer_class = UserSerializer
 
+    class StatsSerializer(serializers.Serializer):
+        total_users = serializers.IntegerField()
+        superusers = serializers.IntegerField()
+        staff = serializers.IntegerField()
+
+    @action(detail=False, methods=["GET"], url_path="stats")
+    def get_stats(self, request, *args, **kwargs):
+        total = User.objects.count()
+        superusers_count = User.objects.filter(is_superuser=True).count()
+        staff_count = User.objects.filter(is_staff=True).count()
+
+        stats = {
+            "total_users": total,
+            "superusers": superusers_count,
+            "staff": staff_count,
+        }
+
+        serializer = self.StatsSerializer(instance=stats)
+        return Response(serializer.data)
+
 class SportsViewset(
     mixins.CreateModelMixin,
     mixins.UpdateModelMixin,
@@ -26,6 +48,25 @@ class SportsViewset(
     GenericViewSet):
     queryset = Sport.objects.all()
     serializer_class = SportSerializer
+    
+    class StatsSerializer(serializers.Serializer):
+        team = serializers.IntegerField()
+        individual = serializers.IntegerField()
+        pair = serializers.IntegerField()
+
+    @action(detail=False, methods=["GET"], url_path="stats")
+    def get_stats(self, request, *args, **kwargs):
+        countTypes = Sport.objects.values("type").annotate(count=Count("id"))
+        counts = {item["type"]: item["count"] for item in countTypes}
+
+        stats = {
+            "team": counts.get("team", 0),
+            "individual": counts.get("individual", 0),
+            "pair": counts.get("pair", 0),
+        }
+
+        serializer = self.StatsSerializer(instance=stats)
+        return Response(serializer.data)
 
 class OutcomeViewset(
     mixins.CreateModelMixin,
@@ -37,6 +78,35 @@ class OutcomeViewset(
     queryset = Outcome.objects.all()
     serializer_class = OutcomeSerializer
 
+    class StatsSerializer(serializers.Serializer):
+        total_outcomes = serializers.IntegerField()
+        completed_outcomes = serializers.IntegerField()
+        pending_outcomes = serializers.IntegerField()
+        winning_outcomes = serializers.IntegerField()
+        losing_outcomes = serializers.IntegerField()
+        average_coef = serializers.FloatField()
+
+    @action(detail=False, methods=["GET"], url_path="stats")
+    def get_stats(self, request, *args, **kwargs):
+        total = Outcome.objects.count()
+        completed = Outcome.objects.filter(result__isnull=False).count()
+        pending = Outcome.objects.filter(result__isnull=True).count()
+        winning = Outcome.objects.filter(result=True).count()
+        losing = Outcome.objects.filter(result=False).count()
+        avg_coef = Outcome.objects.aggregate(avg=Avg("coef"))["avg"] or 0.0
+
+        stats = {
+            "total_outcomes": total,
+            "completed_outcomes": completed,
+            "pending_outcomes": pending,
+            "winning_outcomes": winning,
+            "losing_outcomes": losing,
+            "average_coef": round(avg_coef, 2),
+        }
+
+        serializer = self.StatsSerializer(instance=stats)
+        return Response(serializer.data)
+
 class BetViewset(
     mixins.CreateModelMixin,
     mixins.UpdateModelMixin,
@@ -46,6 +116,27 @@ class BetViewset(
     GenericViewSet):
     queryset = Bet.objects.all()
     serializer_class = BetSerializer
+
+    class StatsSerializer(serializers.Serializer):
+        total_bets = serializers.IntegerField()
+        total_sum = serializers.FloatField()
+        average_bet_sum = serializers.FloatField()
+
+    @action(detail=False, methods=["GET"], url_path="stats")
+    def get_stats(self, request, *args, **kwargs):
+        total = Bet.objects.count()
+        total_sum = Bet.objects.aggregate(s=Sum("sum"))["s"] or 0.0
+        avg_sum = Bet.objects.aggregate(avg=Avg("sum"))["avg"] or 0.0
+
+        stats = {
+            "total_bets": total,
+            "total_sum": round(total_sum, 2),
+            "average_bet_sum": round(avg_sum, 2),
+        }
+
+        serializer = self.StatsSerializer(instance=stats)
+        return Response(serializer.data)
+
     permission_classes = [IsAuthenticatedOrReadOnly]
 
     def get_queryset(self):
@@ -70,6 +161,33 @@ class EventViewset(
     queryset = Event.objects.all()
     serializer_class = EventSerializer
 
+    class StatsSerializer(serializers.Serializer):
+        total_events = serializers.IntegerField()
+        finished_events = serializers.IntegerField()
+        total_goals = serializers.IntegerField()
+        average_goals = serializers.FloatField()
+
+    @action(detail=False, methods=["GET"], url_path="stats")
+    def get_stats(self, request, *args, **kwargs):
+        total = Event.objects.count()
+        finished = Event.objects.filter(score_home__gt=0) | Event.objects.filter(score_away__gt=0)
+        finished = finished.distinct().count()
+        goals_agg = Event.objects.aggregate(
+            total=Sum(F("score_home") + F("score_away"))
+        )
+        total_goals = goals_agg["total"] or 0
+        average_goals = round(total_goals / total, 2) if total > 0 else 0.0
+
+        stats = {
+            "total_events": total,
+            "finished_events": finished,
+            "total_goals": total_goals,
+            "average_goals": average_goals,
+        }
+
+        serializer = self.StatsSerializer(instance=stats)
+        return Response(serializer.data)
+
 class TeamViewset(
     mixins.CreateModelMixin,
     mixins.UpdateModelMixin,
@@ -80,6 +198,20 @@ class TeamViewset(
     queryset = Team.objects.all()
     serializer_class = TeamSerializer
 
+    class StatsSerializer(serializers.Serializer):
+        total_teams = serializers.IntegerField()
+
+    @action(detail=False, methods=["GET"], url_path="stats")
+    def get_stats(self, request, *args, **kwargs):
+        total = Team.objects.count()
+
+        stats = {
+            "total_teams": total,
+        }
+
+        serializer = self.StatsSerializer(instance=stats)
+        return Response(serializer.data)
+
 class TournametViewset(
     mixins.CreateModelMixin,
     mixins.UpdateModelMixin,
@@ -89,6 +221,20 @@ class TournametViewset(
     GenericViewSet):
     queryset = Tournamet.objects.prefetch_related("photos")
     serializer_class = TournametSerializer
+
+    class StatsSerializer(serializers.Serializer):
+        total_tournaments = serializers.IntegerField()
+
+    @action(detail=False, methods=["GET"], url_path="stats")
+    def get_stats(self, request, *args, **kwargs):
+        total = Tournamet.objects.count()
+
+        stats = {
+            "total_tournaments": total,
+        }
+
+        serializer = self.StatsSerializer(instance=stats)
+        return Response(serializer.data)
 
     def perform_create(self, serializer):
         tournamet = serializer.save()
@@ -107,6 +253,29 @@ class TournametViewset(
 
 class ProfileViewSet(GenericViewSet):
     queryset = User.objects.all()
+
+    class StatsSerializer(serializers.Serializer):
+        total_profiles = serializers.IntegerField()
+        admin_profiles = serializers.IntegerField()
+        client_profiles = serializers.IntegerField()
+        undefined_profiles = serializers.IntegerField()
+
+    @action(detail=False, methods=["GET"], url_path="stats")
+    def get_stats(self, request, *args, **kwargs):
+        total = Profile.objects.count()
+        admin = Profile.objects.filter(role=Profile.Role.admin).count()
+        client = Profile.objects.filter(role=Profile.Role.client).count()
+        undefined = Profile.objects.filter(role=Profile.Role.undefined).count()
+
+        stats = {
+            "total_profiles": total,
+            "admin_profiles": admin,
+            "client_profiles": client,
+            "undefined_profiles": undefined,
+        }
+
+        serializer = self.StatsSerializer(instance=stats)
+        return Response(serializer.data)
 
     @action(detail=False, url_path="me", methods=['GET'])
     def get_me(self, request, *args, **kwargs):

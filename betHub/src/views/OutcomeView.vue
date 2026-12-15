@@ -44,6 +44,22 @@ const outcomeToEdit = ref<{ id: number; type: string; coef: number; result: bool
 const outcomes = ref<Outcome[]>([]);
 const events = ref<EventOption[]>([]);
 
+const outcomeStats = ref<{
+  total_outcomes: number;
+  completed_outcomes: number;
+  pending_outcomes: number;
+  winning_outcomes: number;
+  losing_outcomes: number;
+  average_coef: number;
+}>({
+  total_outcomes: 0,
+  completed_outcomes: 0,
+  pending_outcomes: 0,
+  winning_outcomes: 0,
+  losing_outcomes: 0,
+  average_coef: 0
+});
+
 const page = ref(0);
 const pageItemsCount = ref(10);
 const pagesCount = computed(() => {
@@ -81,6 +97,11 @@ async function fetchPageData() {
   events.value = eventResponse.data;
 }
 
+async function fetchOutcomeStats() {
+  const r = await axios.get("/api/outcome/stats")
+  outcomeStats.value = r.data;
+}
+
 function getEventName(event: EventOption) {
   const teams = [event.home_team_name, event.away_team_name]
     .filter((name): name is string => Boolean(name))
@@ -97,11 +118,13 @@ async function onOutcomesToAdd() {
     ...outcomeToAdd.value,
   });
   await fetchPageData();
+  await fetchOutcomeStats();
 }
 
 async function onRemoveClick(outcome: Outcome) {
   await axios.delete(`/api/outcome/${outcome.id}/`);
   await fetchPageData();
+  await fetchOutcomeStats();
 }
 
 async function onOutcomeEditClick(outcome: Outcome) {
@@ -112,14 +135,66 @@ async function onUpdateOutcome() {
   const { id, ...outcome } = outcomeToEdit.value;
   await axios.put(`/api/outcome/${id}/`, outcome);
   await fetchPageData();
+  await fetchOutcomeStats();
 }
 
 onBeforeMount(async () => {
   await fetchPageData();
+  await fetchOutcomeStats();
 });
 </script>
 
 <template>
+  <div class="row">
+    <div class="col">
+      <div class="card">
+        <p class="card-header">Всего исходов</p>
+        <div class="card-body">
+          <h4 class="card-title">{{ outcomeStats.total_outcomes }}</h4>
+        </div>
+      </div>
+    </div>
+    <div class="col">
+      <div class="card">
+        <p class="card-header">Завершённых</p>
+        <div class="card-body">
+          <h4 class="card-title">{{ outcomeStats.completed_outcomes }}</h4>
+        </div>
+      </div>
+    </div>
+    <div class="col">
+      <div class="card">
+        <p class="card-header">В ожидании</p>
+        <div class="card-body">
+          <h4 class="card-title">{{ outcomeStats.pending_outcomes }}</h4>
+        </div>
+      </div>
+    </div>
+    <div class="col">
+      <div class="card">
+        <p class="card-header">Выигрышных</p>
+        <div class="card-body">
+          <h4 class="card-title">{{ outcomeStats.winning_outcomes }}</h4>
+        </div>
+      </div>
+    </div>
+    <div class="col">
+      <div class="card">
+        <p class="card-header">Проигрышных</p>
+        <div class="card-body">
+          <h4 class="card-title">{{ outcomeStats.losing_outcomes }}</h4>
+        </div>
+      </div>
+    </div>
+    <div class="col">
+      <div class="card">
+        <p class="card-header">Средний коэф.</p>
+        <div class="card-body">
+          <h4 class="card-title">{{ outcomeStats.average_coef }}</h4>
+        </div>
+      </div>
+    </div>
+  </div>
   <form @submit.prevent.stop="onOutcomesToAdd" style="margin-bottom: 15px; margin-top: 15px;">
     <div class="row">
       <div class="col">

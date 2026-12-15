@@ -51,6 +51,12 @@ const tournametToEdit = ref<{
 const tournamets = ref<Tournamet[]>([]);
 const sports = ref<Sport[]>([]);
 
+const tournametStats = ref<{
+  total_tournaments: number;
+}>({
+  total_tournaments: 0
+});
+
 const page = ref(0);
 const pageItemsCount = ref(10);
 const pagesCount = computed(() => {
@@ -78,6 +84,11 @@ async function fetchPageData() {
   sports.value = sportResponse.data;
 }
 
+async function fetchTournametStats() {
+  const r = await axios.get("/api/tournamet/stats")
+  tournametStats.value = r.data;
+}
+
 async function onTournametsToAdd() {
   const formData = new FormData();
   if (tournametAddPictures.value.length === 0) {
@@ -95,11 +106,13 @@ async function onTournametsToAdd() {
   });
   clearPendingPictures(tournametAddPictures);
   await fetchPageData();
+  await fetchTournametStats();
 }
 
 async function onRemoveClick(tournamet: Tournamet) {
   await axios.delete(`/api/tournamet/${tournamet.id}/`);
   await fetchPageData();
+  await fetchTournametStats();
 }
 
 async function onTournametEditClick(tournamet: Tournamet) {
@@ -126,6 +139,7 @@ async function onUpdateTournamet() {
   });
   clearPendingPictures(tournametEditPictures);
   await fetchPageData();
+  await fetchTournametStats();
 }
 
 function tournametAddPictureChange() {
@@ -154,6 +168,7 @@ function clearPendingPictures(target: typeof tournametAddPictures) {
 
 onBeforeMount(async () => {
   await fetchPageData();
+  await fetchTournametStats();
 });
 
 onBeforeUnmount(() => {
@@ -163,6 +178,16 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
+  <div class="row">
+    <div class="col">
+      <div class="card">
+        <p class="card-header">Всего турниров</p>
+        <div class="card-body">
+          <h4 class="card-title">{{ tournametStats.total_tournaments }}</h4>
+        </div>
+      </div>
+    </div>
+  </div>
   <form @submit.prevent.stop="onTournametsToAdd" style="margin-bottom: 15px; margin-top: 15px;">
     <div class="row">
       <div class="col">

@@ -62,6 +62,18 @@ const events = ref<Event[]>([]);
 const tournamets = ref<Tournamet[]>([]);
 const teams = ref<Team[]>([]);
 
+const eventStats = ref<{
+  total_events: number;
+  finished_events: number;
+  total_goals: number;
+  average_goals: number;
+}>({
+  total_events: 0,
+  finished_events: 0,
+  total_goals: 0,
+  average_goals: 0
+});
+
 const page = ref(0);
 const pageItemsCount = ref(10);
 const pagesCount = computed(() => {
@@ -92,16 +104,23 @@ async function fetchPageData() {
   teams.value = teamResponse.data;
 }
 
+async function fetchEventStats() {
+  const r = await axios.get("/api/event/stats")
+  eventStats.value = r.data;
+}
+
 async function onEventsToAdd() {
   await axios.post("/api/event/", {
     ...eventToAdd.value,
   });
   await fetchPageData();
+  await fetchEventStats();
 }
 
 async function onRemoveClick(event: Event) {
   await axios.delete(`/api/event/${event.id}/`);
   await fetchPageData();
+  await fetchEventStats();
 }
 
 async function onEventEditClick(event: Event) {
@@ -112,15 +131,51 @@ async function onUpdateEvent() {
   const { id, ...event } = eventToEdit.value;
   await axios.put(`/api/event/${id}/`, event);
   await fetchPageData();
+  await fetchEventStats();
 }
 
 onBeforeMount(async () => {
   axios.defaults.headers.common["X-CSRFToken"] = Cookies.get("csrftoken");
   await fetchPageData();
+  await fetchEventStats();
 });
 </script>
 
 <template>
+  <div class="row">
+    <div class="col">
+      <div class="card">
+        <p class="card-header">Всего событий</p>
+        <div class="card-body">
+          <h4 class="card-title">{{ eventStats.total_events }}</h4>
+        </div>
+      </div>
+    </div>
+    <div class="col">
+      <div class="card">
+        <p class="card-header">Завершённых</p>
+        <div class="card-body">
+          <h4 class="card-title">{{ eventStats.finished_events }}</h4>
+        </div>
+      </div>
+    </div>
+    <div class="col">
+      <div class="card">
+        <p class="card-header">Всего голов</p>
+        <div class="card-body">
+          <h4 class="card-title">{{ eventStats.total_goals }}</h4>
+        </div>
+      </div>
+    </div>
+    <div class="col">
+      <div class="card">
+        <p class="card-header">Среднее голов</p>
+        <div class="card-body">
+          <h4 class="card-title">{{ eventStats.average_goals }}</h4>
+        </div>
+      </div>
+    </div>
+  </div>
   <form
     @submit.prevent.stop="onEventsToAdd"
     style="margin-bottom: 15px; margin-top: 15px"

@@ -1,7 +1,7 @@
 <script setup>
 import useProfileStore from "@/stores/profileStore";
 import { storeToRefs } from "pinia";
-import { useRouter } from 'vue-router'
+import { useRouter } from "vue-router";
 
 const profileStore = useProfileStore();
 const { isAuthenticated, userName } = storeToRefs(profileStore);
@@ -10,7 +10,7 @@ const router = useRouter();
 
 async function onLogoutButtonClick() {
   profileStore.logout();
-  router.push('/login'); 
+  router.push("/login");
 }
 </script>
 
@@ -75,6 +75,9 @@ async function onLogoutButtonClick() {
         >
           Выйти
         </button>
+        <router-link v-else to="/login" class="btn btn-outline-success">
+          Войти
+        </router-link>
       </div>
     </div>
   </nav>

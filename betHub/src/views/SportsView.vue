@@ -2,6 +2,7 @@
 import { onBeforeMount, ref, computed } from "vue";
 import axios from "axios";
 import Cookies from "js-cookie";
+// import { stat } from "fs";
 
 onBeforeMount(() => {
   axios.defaults.headers.common["X-CSRFToken"] = Cookies.get("csrftoken");
@@ -24,7 +25,18 @@ const sportToEdit = ref<{ id: number; name: string; type: SportType }>({
   name: "",
   type: "team",
 });
+
 const sports = ref<Sport[]>([]);
+
+const stats = ref<{
+  team: number;
+  individual: number;
+  pair: number;
+}>({
+  team: 0,
+  individual: 0,
+  pair: 0
+});
 
 const page = ref(0);
 const pageItemsCount = ref(10);
@@ -51,15 +63,22 @@ async function fetchSports() {
   console.log(r.data);
 }
 
+async function fetchStats() {
+  const r = await axios.get("/api/sports/stats")
+  stats.value = r.data;
+}
+
 async function onSportsToAdd() {
   await axios.post("/api/sports/", {
     ...sportToAdd.value,
   });
   await fetchSports();
+  await fetchStats();
 }
 async function onRemoveClick(sports: Sport) {
   await axios.delete(`/api/sports/${sports.id}/`);
   await fetchSports();
+  await fetchStats();
 }
 
 async function onSportEditClick(sport: Sport) {
@@ -70,14 +89,50 @@ async function onUpdateSport() {
   const { id, ...sport } = sportToEdit.value;
   await axios.put(`/api/sports/${id}/`, sport);
   await fetchSports();
+  await fetchStats();
 }
 
 onBeforeMount(async () => {
   await fetchSports();
+  await fetchStats();
 });
 </script>
 
 <template>
+  <div class="row">
+    <div class="col">
+      <div class="card">
+        <p class="card-header">Кол-во видов спорта</p>
+        <div class="card-body">
+          <h4 class="card-title">{{ stats.individual + stats.pair + stats.team }}</h4>      
+        </div>
+      </div>
+    </div>
+    <div class="col">
+      <div class="card">
+        <p class="card-header">Индивидуальных</p>
+        <div class="card-body">
+          <h4 class="card-title">{{ stats.individual }}</h4>      
+        </div>
+      </div>
+    </div>
+    <div class="col">
+      <div class="card">
+        <p class="card-header">Парных</p>
+        <div class="card-body">
+          <h4 class="card-title">{{ stats.pair  }}</h4>      
+        </div>
+      </div>
+    </div>
+    <div class="col">
+      <div class="card">
+        <p class="card-header">Командных</p>
+        <div class="card-body">
+          <h4 class="card-title">{{ stats.team }}</h4>      
+        </div>
+      </div>
+    </div>
+  </div>
   <form @submit.prevent.stop="onSportsToAdd" style="margin-bottom: 15px; margin-top: 15px;">
     <div class="row">
       <div class="col">
@@ -106,7 +161,6 @@ onBeforeMount(async () => {
       </div>
     </div>
   </form>
-
   <!-- <div class="form-field" style="margin-bottom: 10px;">
     <label for="fieldSelect" class="form-label">Тип спорта
     </label>

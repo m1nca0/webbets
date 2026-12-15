@@ -18,6 +18,8 @@ class SportSerializer(serializers.ModelSerializer):
     class Meta:
         model = Sport
         fields = ['id', 'name', 'type']
+        
+    
 
 class OutcomeSerializer(serializers.ModelSerializer):
     event_name = serializers.SerializerMethodField()
