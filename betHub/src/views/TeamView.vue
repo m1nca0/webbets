@@ -115,7 +115,7 @@ onBeforeMount(async () => {
 </script>
 
 <template>
-  <form @submit.prevent.stop="onTeamsToAdd">
+  <form @submit.prevent.stop="onTeamsToAdd" style="margin-bottom: 15px; margin-top: 15px;">
     <div class="row">
       <div class="col">
         <div class="form-floating">
@@ -128,13 +128,10 @@ onBeforeMount(async () => {
           <label for="floatingInput">Название команды</label>
         </div>
       </div>
-      <div class="col-auto"> 
+      <div class="col"> 
         <input type="file" class="form-control" ref="teamPictureRef" @change="teamsAddPictureChange" />
       </div>
-      <div>
-        <img :src="teamAddImageUrl" style="max-height: 60px;" alt="">
-      </div>
-      <div class="col-auto">
+      <div class="col">
         <div class="form-floating">
           <select class="form-select" v-model="teamToAdd.sport" required>
             <option :value="sport.id" v-for="sport in sports" :key="sport.id">

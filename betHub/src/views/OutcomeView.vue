@@ -107,7 +107,7 @@ onBeforeMount(async () => {
 </script>
 
 <template>
-  <form @submit.prevent.stop="onOutcomesToAdd">
+  <form @submit.prevent.stop="onOutcomesToAdd" style="margin-bottom: 15px; margin-top: 15px;">
     <div class="row">
       <div class="col">
         <div class="form-floating">
@@ -132,7 +132,7 @@ onBeforeMount(async () => {
           <label for="floatingInput">Коэффициент</label>
         </div>
       </div>
-      <div class="col-auto">
+      <div class="col">
         <div class="form-floating">
           <select class="form-select" v-model="outcomeToAdd.result">
             <option :value="option.value" v-for="option in resultOptions">
@@ -142,7 +142,7 @@ onBeforeMount(async () => {
           <label for="floatingInput">Результат</label>
         </div>
       </div>
-      <div class="col-auto">
+      <div class="col">
         <div class="form-floating">
           <select class="form-select" v-model="outcomeToAdd.status" required>
             <option :value="b.value" v-for="b in booleanList">

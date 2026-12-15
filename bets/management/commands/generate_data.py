@@ -9,15 +9,11 @@ from bets.models import Sport, Tournamet, Team, Event, Outcome, Bet, Profile
 class Command(BaseCommand):
     def handle(self, *args, **options):
         fake = Faker('ru_RU')
-
-        # Виды спорта — 20 записей
         for _ in range(20):
             Sport.objects.create(
                 name=fake.word().capitalize(),
                 type=random.choice(['team', 'individual', 'pair'])
             )
-
-        # Турниры — 20 записей
         sports = list(Sport.objects.all())
         for _ in range(20):
             Tournamet.objects.create(
@@ -25,8 +21,6 @@ class Command(BaseCommand):
                 sport=random.choice(sports),
                 country=fake.country()
             )
-
-        # События — 20 записей (команды берём из существующих, т.к. у Team есть картинка)
         teams = list(Team.objects.all())
         tournamets = list(Tournamet.objects.all())
         for _ in range(20):
@@ -42,8 +36,6 @@ class Command(BaseCommand):
                 home_team=home,
                 away_team=away
             )
-
-        # Исходы — 20 записей
         events = list(Event.objects.all())
         for _ in range(20):
             Outcome.objects.create(
@@ -53,8 +45,6 @@ class Command(BaseCommand):
                 status=random.choice([True, False]),
                 event=random.choice(events)
             )
-
-        # Ставки — 20 записей
         outcomes = list(Outcome.objects.all())
         users = list(User.objects.all())
         for _ in range(20):
@@ -63,8 +53,6 @@ class Command(BaseCommand):
                 outcome=random.choice(outcomes),
                 user=random.choice(users)
             )
-
-        # Пользователи (профили создадутся автоматически через сигнал) — 20 записей
         for _ in range(20):
             username = fake.user_name()
             User.objects.create_user(

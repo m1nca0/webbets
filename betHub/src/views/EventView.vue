@@ -117,9 +117,9 @@ onBeforeMount(async () => {
 </script>
 
 <template>
-  <form @submit.prevent.stop="onEventsToAdd">
+  <form @submit.prevent.stop="onEventsToAdd" style="margin-bottom: 15px; margin-top: 15px;">
     <div class="row">
-      <div class="col-auto">
+      <div class="col">
         <div class="form-floating">
           <select class="form-select" v-model="eventToAdd.status" required>
             <option :value="b.value" v-for="b in booleanList">
@@ -151,7 +151,7 @@ onBeforeMount(async () => {
           <label for="floatingInput">Счет гостей</label>
         </div>
       </div>
-      <div class="col-auto">
+      <div class="col">
         <div class="form-floating">
           <select
             class="form-select"
@@ -165,7 +165,7 @@ onBeforeMount(async () => {
           <label for="floatingInput">Турнир</label>
         </div>
       </div>
-      <div class="col-auto">
+      <div class="col">
         <div class="form-floating">
           <select
             class="form-select"
@@ -179,7 +179,7 @@ onBeforeMount(async () => {
           <label for="floatingInput">Команда дома</label>
         </div>
       </div>
-      <div class="col-auto">
+      <div class="col">
         <div class="form-floating">
           <select
             class="form-select"
@@ -252,7 +252,7 @@ onBeforeMount(async () => {
         </div>
         <div class="modal-body">
           <div class="row">
-            <div class="col-auto">
+            <div class="col">
               <div class="form-floating">
                 <select class="form-select" v-model="eventToEdit.status">
                   <option :value="b.value" v-for="b in booleanList">
@@ -282,7 +282,7 @@ onBeforeMount(async () => {
                 <label for="floatingInput">Счет гостей</label>
               </div>
             </div>
-            <div class="col-auto">
+            <div class="col">
               <div class="form-floating">
                 <select
                   class="form-select"
@@ -295,7 +295,7 @@ onBeforeMount(async () => {
                 <label for="floatingInput">Турнир</label>
               </div>
             </div>
-            <div class="col-auto">
+            <div class="col">
               <div class="form-floating">
                 <select
                   class="form-select"
@@ -308,7 +308,7 @@ onBeforeMount(async () => {
                 <label for="floatingInput">Команда дома</label>
               </div>
             </div>
-            <div class="col-auto">
+            <div class="col">
               <div class="form-floating">
                 <select
                   class="form-select"

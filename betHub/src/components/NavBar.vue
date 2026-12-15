@@ -47,18 +47,6 @@ async function onLogoutButtonClick() {
         <li class="nav-item">
           <RouterLink class="nav-link" to="/tournamet">Турниры</RouterLink>
         </li>
-      </ul>
-      <div role="search">
-        Авторизован: {{ userName }}
-        <button
-          v-if="isAuthenticated"
-          class="btn btn-outline-success"
-          @click="onLogoutButtonClick"
-        >
-          Выйти
-        </button>
-      </div>
-      <ul class="navbar-nav">
         <li class="nav-item dropdown">
           <a
             class="nav-link dropdown-toggle"
@@ -74,6 +62,16 @@ async function onLogoutButtonClick() {
           </ul>
         </li>
       </ul>
+      <div role="search">
+        Авторизован: {{ userName }}
+        <button
+          v-if="isAuthenticated"
+          class="btn btn-outline-success"
+          @click="onLogoutButtonClick"
+        >
+          Выйти
+        </button>
+      </div>
     </div>
   </nav>
 </template>

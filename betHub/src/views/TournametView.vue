@@ -150,7 +150,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <form @submit.prevent.stop="onTournametsToAdd">
+  <form @submit.prevent.stop="onTournametsToAdd" style="margin-bottom: 15px; margin-top: 15px;">
     <div class="row">
       <div class="col">
         <div class="form-floating">
@@ -163,7 +163,7 @@ onBeforeUnmount(() => {
           <label for="floatingInput">Название турнира</label>
         </div>
       </div>
-      <div class="col-auto">
+      <div class="col">
         <input
           type="file"
           class="form-control"
@@ -182,7 +182,7 @@ onBeforeUnmount(() => {
           :alt="`Предпросмотр фотографии ${index + 1}`"
         />
       </div>
-      <div class="col-auto">
+      <div class="col">
         <div class="form-floating">
           <select
             class="form-select"
@@ -293,7 +293,7 @@ onBeforeUnmount(() => {
               >
                 <img
                   :src="photo.picture"
-                  class="d-block mx-auto"
+                  class="d-block mx"
                   :alt="`Фотография ${index + 1} турнира ${item.name}`"
                   @click.stop
                 />
@@ -349,7 +349,7 @@ onBeforeUnmount(() => {
                 <label for="floatingInput">Название турнира</label>
               </div>
             </div>
-            <div class="col-auto">
+            <div class="col">
               <div class="form-floating">
                 <select
                   class="form-select"

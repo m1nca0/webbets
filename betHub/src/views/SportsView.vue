@@ -65,7 +65,7 @@ onBeforeMount(async () => {
 </script>
 
 <template>
-  <form @submit.prevent.stop="onSportsToAdd">
+  <form @submit.prevent.stop="onSportsToAdd" style="margin-bottom: 15px; margin-top: 15px;">
     <div class="row">
       <div class="col">
         <div class="form-floating">
@@ -78,7 +78,7 @@ onBeforeMount(async () => {
           <label for="floatingInput">Спорт</label>
         </div>
       </div>
-      <div class="col-auto">
+      <div class="col">
         <div class="form-floating">
           <select class="form-select" v-model="sportToAdd.type" required>
             <option :value="t.value" v-for="t in sportsTypeList">
