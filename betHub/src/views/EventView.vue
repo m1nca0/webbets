@@ -199,34 +199,44 @@ onBeforeMount(async () => {
     </div>
   </form>
 
-  <div v-for="item in events" class="event-item">
-    <div class="card card-body" style="margin-top: 10px;">
-      <div style="display: flex; justify-content: space-between;">
-        <div>Статус: {{ item.status ? "Завершено" : "В процессе" }}</div>
-        <div>Счет: {{ item.score_home }} : {{ item.score_away }}</div>
-        <div>Турнир: {{ item.tournamet_name || "Не указан" }}</div>
-        <div>Команда дома: {{ item.home_team_name || "Не указана" }}</div>
-        <div>Команда в гостях: {{ item.away_team_name || "Не указана" }}</div>
-        <div
-          class="btn-group"
-          role="group"
-          aria-label="Basic mixed styles example"
-        >
-          <button
-            class="btn btn-success"
-            @click="onEventEditClick(item)"
-            data-bs-toggle="modal"
-            data-bs-target="#editEventModal"
-          >
-            <i class="bi bi-pen-fill"></i>
-          </button>
-          <button class="btn btn-danger" @click="onRemoveClick(item)">
-            <i class="bi bi-x"></i>
-          </button>
-        </div>
-      </div>
-    </div>
-  </div>
+  <table class="table" style="width: 100%;">
+    <thead>
+      <tr>
+        <th scope="col">#</th>
+        <th scope="col">Статус</th>
+        <th scope="col">Счет</th>
+        <th scope="col">Турнир</th>
+        <th scope="col">Команда дома</th>
+        <th scope="col">Команда в гостях</th>
+        <th scope="col">Действия</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr v-for="item in events" :key="item.id">
+        <th scope="row">{{ item.id }}</th>
+        <td>{{ item.status ? "Завершено" : "В процессе" }}</td>
+        <td>{{ item.score_home }} : {{ item.score_away }}</td>
+        <td>{{ item.tournamet_name || "Не указан" }}</td>
+        <td>{{ item.home_team_name || "Не указана" }}</td>
+        <td>{{ item.away_team_name || "Не указана" }}</td>
+        <td style="width: 1%; white-space: nowrap;">
+          <div style="display: flex; justify-content: center;">
+            <button
+              class="btn btn-success"
+              @click="onEventEditClick(item)"
+              data-bs-toggle="modal"
+              data-bs-target="#editEventModal"
+            >
+              <i class="bi bi-pen-fill"></i>
+            </button>
+            <button class="btn btn-danger" @click="onRemoveClick(item)">
+              <i class="bi bi-x"></i>
+            </button>
+          </div>
+        </td>
+      </tr>
+    </tbody>
+  </table>
 
   <div class="modal fade" id="editEventModal" tabindex="-1">
     <div class="modal-dialog">

@@ -213,103 +213,112 @@ onBeforeUnmount(() => {
     </div>
   </form>
 
-  <div v-for="item in tournamets" class="tournamet-item">
-    <div class="card card-body" style="margin-top: 10px;">
-      <div style="display: flex; justify-content: space-between;">
-        <div>Название: {{ item.name }}</div>
-        <div v-if="item.photos.length">
+  <table class="table" style="width: 100%;">
+    <thead>
+      <tr>
+        <th scope="col">#</th>
+        <th scope="col">Название</th>
+        <th scope="col">Изображения</th>
+        <th scope="col">Спорт</th>
+        <th scope="col">Страна</th>
+        <th scope="col">Действия</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr v-for="item in tournamets" :key="item.id">
+        <th scope="row">{{ item.id }}</th>
+        <td>{{ item.name }}</td>
+        <td style="width: 1%; white-space: nowrap;">
           <button
+            v-if="item.photos.length"
             type="button"
             class="btn p-0 border-0"
             data-bs-toggle="modal"
             :data-bs-target="`#tournametPictureModal-${item.id}`"
             :aria-label="`Открыть фотографии турнира ${item.name}`"
           >
-            <img
-              :src="item.photos[0]?.picture"
-              style="max-height: 60px"
-              alt=""
-            />
+            <img :src="item.photos[0]?.picture" style="max-height: 60px" alt="" />
           </button>
-        </div>
-        <div>Спорт: {{ item.sport_name || "Не указан" }}</div>
-        <div>Страна: {{ item.country }}</div>
-        <div
-          class="btn-group"
-          role="group"
-          aria-label="Basic mixed styles example"
-        >
-          <button
-            class="btn btn-success"
-            @click="onTournametEditClick(item)"
-            data-bs-toggle="modal"
-            data-bs-target="#editTournametModal"
-          >
-            <i class="bi bi-pen-fill"></i>
-          </button>
-          <button class="btn btn-danger" @click="onRemoveClick(item)">
-            <i class="bi bi-x"></i>
-          </button>
-        </div>
-      </div>
-    </div>
-    <div
-      class="modal fade"
-      :id="`tournametPictureModal-${item.id}`"
-      tabindex="-1"
-      aria-hidden="true"
-    >
-      <div class="modal-dialog modal-fullscreen">
-        <div class="modal-content bg-dark">
-          <button
-            type="button"
-            class="btn-close btn-close-white position-absolute top-0 end-0 m-3"
-            data-bs-dismiss="modal"
-            aria-label="Закрыть"
-            style="z-index: 2"
-          ></button>
-          <div class="modal-body p-0">
-            <div
-              :id="`tournametCarousel-${item.id}`"
-              class="carousel slide tournamet-carousel"
-              data-bs-interval="false"
+        </td>
+        <td>{{ item.sport_name || "Не указан" }}</td>
+        <td>{{ item.country }}</td>
+        <td style="width: 1%; white-space: nowrap;">
+          <div style="display: flex; justify-content: center;">
+            <button
+              class="btn btn-success"
+              @click="onTournametEditClick(item)"
+              data-bs-toggle="modal"
+              data-bs-target="#editTournametModal"
             >
-              <div class="carousel-inner">
-                <div
-                  v-for="(photo, index) in item.photos"
-                  :key="photo.id"
-                  class="carousel-item"
-                  :class="{ active: index === 0 }"
-                >
-                  <img
-                    :src="photo.picture"
-                    class="d-block mx-auto"
-                    :alt="`Фотография ${index + 1} турнира ${item.name}`"
-                    @click.stop
-                  />
-                </div>
+              <i class="bi bi-pen-fill"></i>
+            </button>
+            <button class="btn btn-danger" @click="onRemoveClick(item)">
+              <i class="bi bi-x"></i>
+            </button>
+          </div>
+        </td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div
+    v-for="item in tournamets"
+    :key="`tournametPictureModal-${item.id}`"
+    class="modal fade"
+    :id="`tournametPictureModal-${item.id}`"
+    tabindex="-1"
+    aria-hidden="true"
+  >
+    <div class="modal-dialog modal-fullscreen">
+      <div class="modal-content bg-dark">
+        <button
+          type="button"
+          class="btn-close btn-close-white position-absolute top-0 end-0 m-3"
+          data-bs-dismiss="modal"
+          aria-label="Закрыть"
+          style="z-index: 2"
+        ></button>
+        <div class="modal-body p-0">
+          <div
+            :id="`tournametCarousel-${item.id}`"
+            class="carousel slide tournamet-carousel"
+            data-bs-interval="false"
+          >
+            <div class="carousel-inner">
+              <div
+                v-for="(photo, index) in item.photos"
+                :key="photo.id"
+                class="carousel-item"
+                :class="{ active: index === 0 }"
+              >
+                <img
+                  :src="photo.picture"
+                  class="d-block mx-auto"
+                  :alt="`Фотография ${index + 1} турнира ${item.name}`"
+                  @click.stop
+                />
               </div>
-              <template v-if="item.photos.length > 1">
-                <button
-                  class="carousel-control-prev"
-                  type="button"
-                  :data-bs-target="`#tournametCarousel-${item.id}`"
-                  data-bs-slide="prev"
-                  :aria-label="`Предыдущая фотография турнира ${item.name}`"
-                >
-                  <span class="carousel-control-prev-icon" aria-hidden="true"></span>
-                </button>
-                <button
-                  class="carousel-control-next"
-                  type="button"
-                  :data-bs-target="`#tournametCarousel-${item.id}`"
-                  data-bs-slide="next"
-                  :aria-label="`Следующая фотография турнира ${item.name}`"
-                >
-                  <span class="carousel-control-next-icon" aria-hidden="true"></span>
-                </button>
-              </template>
             </div>
+            <template v-if="item.photos.length > 1">
+              <button
+                class="carousel-control-prev"
+                type="button"
+                :data-bs-target="`#tournametCarousel-${item.id}`"
+                data-bs-slide="prev"
+                :aria-label="`Предыдущая фотография турнира ${item.name}`"
+              >
+                <span class="carousel-control-prev-icon" aria-hidden="true"></span>
+              </button>
+              <button
+                class="carousel-control-next"
+                type="button"
+                :data-bs-target="`#tournametCarousel-${item.id}`"
+                data-bs-slide="next"
+                :aria-label="`Следующая фотография турнира ${item.name}`"
+              >
+                <span class="carousel-control-next-icon" aria-hidden="true"></span>
+              </button>
+            </template>
           </div>
         </div>
       </div>

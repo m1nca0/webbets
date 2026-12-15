@@ -172,34 +172,44 @@ onBeforeMount(async () => {
     </div>
   </form>
 
-  <div v-for="item in outcomes" class="outcome-item">
-    <div class="card card-body" style="margin-top: 10px;">
-      <div style="display: flex; justify-content: space-between;">
-        <div>{{ item.type }}</div>
-        <div>Коэффициент: {{ item.coef }}</div>
-        <div>Результат: {{ getResultLabel(item.result) }}</div>
-        <div>Статус: {{ item.status ? "Активен" : "Неактивен" }}</div>
-        <div>{{ item.event_name || "Не указано" }}</div>
-        <div
-          class="btn-group"
-          role="group"
-          aria-label="Basic mixed styles example"
-        >
-          <button
-            class="btn btn-success"
-            @click="onOutcomeEditClick(item)"
-            data-bs-toggle="modal"
-            data-bs-target="#editOutcomeModal"
-          >
-            <i class="bi bi-pen-fill"></i>
-          </button>
-          <button class="btn btn-danger" @click="onRemoveClick(item)">
-            <i class="bi bi-x"></i>
-          </button>
-        </div>
-      </div>
-    </div>
-  </div>
+  <table class="table" style="width: 100%;">
+    <thead>
+      <tr>
+        <th scope="col">#</th>
+        <th scope="col">Тип</th>
+        <th scope="col">Коэффициент</th>
+        <th scope="col">Результат</th>
+        <th scope="col">Статус</th>
+        <th scope="col">Событие</th>
+        <th scope="col">Действия</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr v-for="item in outcomes" :key="item.id">
+        <th scope="row">{{ item.id }}</th>
+        <td>{{ item.type }}</td>
+        <td>{{ item.coef }}</td>
+        <td>{{ getResultLabel(item.result) }}</td>
+        <td>{{ item.status ? "Активен" : "Неактивен" }}</td>
+        <td>{{ item.event_name || "Не указано" }}</td>
+        <td style="width: 1%; white-space: nowrap;">
+          <div style="display: flex; justify-content: center;">
+            <button
+              class="btn btn-success"
+              @click="onOutcomeEditClick(item)"
+              data-bs-toggle="modal"
+              data-bs-target="#editOutcomeModal"
+            >
+              <i class="bi bi-pen-fill"></i>
+            </button>
+            <button class="btn btn-danger" @click="onRemoveClick(item)">
+              <i class="bi bi-x"></i>
+            </button>
+          </div>
+        </td>
+      </tr>
+    </tbody>
+  </table>
 
   <div class="modal fade" id="editOutcomeModal" tabindex="-1">
     <div class="modal-dialog">

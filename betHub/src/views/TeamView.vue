@@ -150,64 +150,72 @@ onBeforeMount(async () => {
     </div>
   </form>
 
-  <div v-for="item in teams" class="team-item">
-    <div class="card card-body" style="margin-top: 10px">
-      <div style="display: flex; justify-content: space-between">
-        <div>Название: {{ item.name }}</div>
-        <div v-show="item.picture">
+  <table class="table" style="width: 100%;">
+    <thead>
+      <tr>
+        <th scope="col">#</th>
+        <th scope="col">Название</th>
+        <th scope="col">Изображение</th>
+        <th scope="col">Спорт</th>
+        <th scope="col">Действия</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr v-for="item in teams" :key="item.id">
+        <th scope="row">{{ item.id }}</th>
+        <td>{{ item.name }}</td>
+        <td style="width: 1%; white-space: nowrap;">
           <button
+            v-if="item.picture"
             type="button"
             class="btn p-0 border-0"
             data-bs-toggle="modal"
             :data-bs-target="`#teamPictureModal-${item.id}`"
             :aria-label="`Открыть изображение команды ${item.name}`"
           >
-            <img
-              :src="item.picture || undefined"
-              style="max-height: 60px"
-              alt=""
-            />
+            <img :src="item.picture" style="max-height: 60px" alt="" />
           </button>
-        </div>
-        <div>Спорт: {{ item.sport_name || "Не указан" }}</div>
-        <div
-          class="btn-group"
-          role="group"
-          aria-label="Basic mixed styles example"
-        >
-          <button
-            class="btn btn-success"
-            @click="onTeamEditClick(item)"
-            data-bs-toggle="modal"
-            data-bs-target="#editTeamModal"
-          >
-            <i class="bi bi-pen-fill"></i>
-          </button>
-          <button class="btn btn-danger" @click="onRemoveClick(item)">
-            <i class="bi bi-x"></i>
-          </button>
-        </div>
-      </div>
-      <div
-        class="modal fade"
-        :id="`teamPictureModal-${item.id}`"
-        tabindex="-1"
-        aria-hidden="true"
-      >
-        <div class="modal-dialog modal-fullscreen">
-          <div class="modal-content bg-dark" data-bs-dismiss="modal">
-            <div
-              class="modal-body d-flex align-items-center justify-content-center p-0"
+        </td>
+        <td>{{ item.sport_name || "Не указан" }}</td>
+        <td style="width: 1%; white-space: nowrap;">
+          <div style="display: flex; justify-content: center;">
+            <button
+              class="btn btn-success"
+              @click="onTeamEditClick(item)"
+              data-bs-toggle="modal"
+              data-bs-target="#editTeamModal"
             >
-              <img
-                :src="item.picture || undefined"
-                class="img-fluid"
-                style="max-height: 100vh; max-width: 100vw; object-fit: contain"
-                :alt="`Изображение команды ${item.name}`"
-                @click.stop
-              />
-            </div>
+              <i class="bi bi-pen-fill"></i>
+            </button>
+            <button class="btn btn-danger" @click="onRemoveClick(item)">
+              <i class="bi bi-x"></i>
+            </button>
           </div>
+        </td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div
+    v-for="item in teams"
+    :key="`teamPictureModal-${item.id}`"
+    class="modal fade"
+    :id="`teamPictureModal-${item.id}`"
+    tabindex="-1"
+    aria-hidden="true"
+  >
+    <div class="modal-dialog modal-fullscreen">
+      <div class="modal-content bg-dark" data-bs-dismiss="modal">
+        <div
+          class="modal-body d-flex align-items-center justify-content-center p-0"
+        >
+          <img
+            :src="item.picture || undefined"
+            class="img-fluid"
+            style="max-height: 100vh; max-width: 100vw; object-fit: contain"
+            :alt="`Изображение команды ${item.name}`"
+            @click.stop
+          />
         </div>
       </div>
     </div>

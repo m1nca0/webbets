@@ -121,32 +121,40 @@ onBeforeMount(async () => {
     </div>
   </form>
 
-  <div v-for="item in bets" class="bet-item">
-    <div class="card card-body" style="margin-top: 10px">
-      <div style="display: flex; justify-content: space-between">
-        <div>Сумма: {{ item.sum }}</div>
-        <div>Исход: {{ item.outcome_name || "Не указан" }}</div>
-        <div>Пользователь: {{ item.user_name || "Не указан" }}</div>
-        <div
-          class="btn-group"
-          role="group"
-          aria-label="Basic mixed styles example"
-        >
-          <button
-            class="btn btn-success"
-            @click="onBetEditClick(item)"
-            data-bs-toggle="modal"
-            data-bs-target="#editBetModal"
-          >
-            <i class="bi bi-pen-fill"></i>
-          </button>
-          <button class="btn btn-danger" @click="onRemoveClick(item)">
-            <i class="bi bi-x"></i>
-          </button>
-        </div>
-      </div>
-    </div>
-  </div>
+  <table class="table" style="width: 100%;">
+    <thead>
+      <tr>
+        <th scope="col">#</th>
+        <th scope="col">Сумма</th>
+        <th scope="col">Исход</th>
+        <th scope="col">Пользователь</th>
+        <th scope="col">Действия</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr v-for="item in bets" :key="item.id">
+        <th scope="row">{{ item.id }}</th>
+        <td>{{ item.sum }}</td>
+        <td>{{ item.outcome_name || "Не указан" }}</td>
+        <td>{{ item.user_name || "Не указан" }}</td>
+        <td style="width: 1%; white-space: nowrap;">
+          <div style="display: flex; justify-content: center;">
+            <button
+              class="btn btn-success"
+              @click="onBetEditClick(item)"
+              data-bs-toggle="modal"
+              data-bs-target="#editBetModal"
+            >
+              <i class="bi bi-pen-fill"></i>
+            </button>
+            <button class="btn btn-danger" @click="onRemoveClick(item)">
+              <i class="bi bi-x"></i>
+            </button>
+          </div>
+        </td>
+      </tr>
+    </tbody>
+  </table>
 
   <div class="modal fade" id="editBetModal" tabindex="-1">
     <div class="modal-dialog">

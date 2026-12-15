@@ -93,33 +93,40 @@ onBeforeMount(async () => {
       </div>
     </div>
   </form>
-
-  <div v-for="item in sports" class="sport-item">
-    <div class="card card-body" style="margin-top: 10px;">
-      <div style="display: flex; justify-content: space-between;">
-        <div>{{ item.name }}</div>
-        <div>{{ item.type }}</div>
-        <div
-          class="btn-group"
-          role="group"
-          aria-label="Basic mixed styles example"
-        >
-          <button
-            class="btn btn-success"
-            @click="onSportEditClick(item)"
-            data-bs-toggle="modal"
-            data-bs-target="#editSportsModal"
-          >
-            <i class="bi bi-pen-fill"></i>
-          </button>
-          <button class="btn btn-danger" @click="onRemoveClick(item)">
-            <i class="bi bi-trash-fill"></i>
-          </button>
-        </div>
-      </div>
-    </div>
-  </div>
-
+  
+  <table class="table" style="width: 100%;">
+    <thead>
+      <tr>
+        <th scope="col">#</th>
+        <th scope="col">Название</th>
+        <th scope="col">Тип</th>
+        <th scope="col">Действия</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr v-for="item in sports"">
+        <th scope="row">{{ item.id }}</th>
+        <td>{{ item.name }}</td>
+        <td>{{ item.type }}</td>
+        <td style="width: 1%; white-space: nowrap;">    
+          <div style="display: flex; justify-content: center;">
+            <button
+              class="btn btn-success"
+              @click="onSportEditClick(item)"
+              data-bs-toggle="modal"
+              data-bs-target="#editSportsModal"
+            >
+              <i class="bi bi-pen-fill"></i>
+            </button>
+            <button class="btn btn-danger" @click="onRemoveClick(item)">
+              <i class="bi bi-trash-fill"></i>
+            </button>
+          </div>
+        </td>
+      </tr>
+    </tbody>
+  </table>
+  
   <div class="modal fade" id="editSportsModal" tabindex="-1">
     <div class="modal-dialog">
       <div class="modal-content">

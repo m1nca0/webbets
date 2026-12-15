@@ -25,6 +25,12 @@ router.register('profile', ProfileViewSet, basename='profile')
 
 urlpatterns = [
     path('sports/', views.ShowSportsView.as_view()),
+    path('tournamets/', views.ShowTournametsView.as_view()),
+    path('teams/', views.ShowTeamsView.as_view()),
+    path('events/', views.ShowEventsView.as_view()),
+    path('outcomes/', views.ShowOutcomesView.as_view()),
+    path('bets/', views.ShowBetsView.as_view()),
+    path('profiles/', views.ShowProfilesView.as_view()),
     path('admin/', admin.site.urls),
     path('api/', include(router.urls)),
 ] + static(settings.MEDIA_URL, document_root = settings.MEDIA_ROOT) \
