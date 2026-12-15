@@ -14,7 +14,7 @@ const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
   routes: [
     {
-      path: '/main',
+      path: '/',
       name: 'MainPage',
       component: MainPage
     },
@@ -49,7 +49,7 @@ const router = createRouter({
       component: TournametView
     },
     {
-      path: '/',
+      path: '/sport',
       name: 'SportsView',
       component: SportsView
     }

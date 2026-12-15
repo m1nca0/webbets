@@ -1,12 +1,16 @@
 <script setup>
 import useProfileStore from "@/stores/profileStore";
 import { storeToRefs } from "pinia";
+import { useRouter } from 'vue-router'
 
 const profileStore = useProfileStore();
 const { isAuthenticated, userName } = storeToRefs(profileStore);
 
+const router = useRouter();
+
 async function onLogoutButtonClick() {
   profileStore.logout();
+  router.push('/login'); 
 }
 </script>
 
@@ -30,10 +34,10 @@ async function onLogoutButtonClick() {
     >
       <ul class="navbar-nav">
         <li class="nav-item active">
-          <RouterLink class="nav-link" to="/">Виды спорта</RouterLink>
+          <RouterLink class="nav-link" to="/bet">Ставки</RouterLink>
         </li>
         <li class="nav-item">
-          <RouterLink class="nav-link" to="/bet">Ставки</RouterLink>
+          <RouterLink class="nav-link" to="/sport">Виды спорта</RouterLink>
         </li>
         <li class="nav-item">
           <RouterLink class="nav-link" to="/outcome">Исходы</RouterLink>

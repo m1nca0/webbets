@@ -3,6 +3,9 @@ import useProfileStore from '@/stores/profileStore';
 
 import axios from 'axios';
 import { ref } from 'vue';
+import { useRouter } from 'vue-router'
+
+const router = useRouter();
 
 const profileStore = useProfileStore();
 
@@ -15,6 +18,8 @@ async function onLoginClick() {
 
     try {
         await profileStore.login(username.value, password.value);
+        router.push('/bet'); 
+
     } catch (error) {
         if (axios.isAxiosError(error) && error.response?.status === 403) {
             const responseData = error.response.data;

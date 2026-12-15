@@ -174,7 +174,7 @@ onBeforeMount(async () => {
       <tr v-for="item in teamsFiltered" :key="item.id">
         <th scope="row">{{ item.id }}</th>
         <td>{{ item.name }}</td>
-        <td style="width: 1%; white-space: nowrap;">
+        <td>
           <button
             v-if="item.picture"
             type="button"

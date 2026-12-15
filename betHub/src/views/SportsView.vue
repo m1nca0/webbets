@@ -106,7 +106,16 @@ onBeforeMount(async () => {
       </div>
     </div>
   </form>
-  
+
+  <!-- <div class="form-field" style="margin-bottom: 10px;">
+    <label for="fieldSelect" class="form-label">Тип спорта
+    </label>
+    <select class="form-control" id="fieldSelect">
+      <option selected>Choose one…</option>
+      <option v-for="s in sportsTypeList" :value="s.value">{{ s.name }}</option>
+    </select>
+  </div> -->
+
   <table class="table" style="width: 100%;">
     <thead>
       <tr>
