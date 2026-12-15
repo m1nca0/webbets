@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onBeforeMount, ref, computed } from "vue";
+import { onBeforeMount, ref, computed, watch } from "vue";
 import axios from "axios";
 import Cookies from "js-cookie";
 
@@ -36,6 +36,13 @@ const teamToEdit = ref<{
   picture: null,
 });
 const teams = ref<Team[]>([]);
+const filterColumn = ref("name");
+const filterValue = ref("");
+const filterColumns: Record<string, (team: Team) => string> = {
+  id: (team) => String(team.id),
+  name: (team) => team.name,
+  sport_name: (team) => team.sport_name || "",
+};
 const sports = ref<Sport[]>([]);
 
 const teamStats = ref<{
@@ -47,13 +54,25 @@ const teamStats = ref<{
 const page = ref(0);
 const pageItemsCount = ref(10);
 const pagesCount = computed(() => {
-  return Math.max(1, Math.ceil(teams.value.length / pageItemsCount.value));
+  return Math.max(1, Math.ceil(filteredTeamRows.value.length / pageItemsCount.value));
+});
+
+const filteredTeamRows = computed(() => {
+  const search = filterValue.value.trim().toLowerCase();
+  const getValue: (team: Team) => string = filterColumns[filterColumn.value] ?? (() => "");
+  return teams.value.filter((team) =>
+    getValue(team).toLowerCase().includes(search),
+  );
 });
 
 const teamsFiltered = computed(() => {
   const start = page.value * pageItemsCount.value;
   const end = start + pageItemsCount.value;
-  return teams.value.slice(start, end);
+  return filteredTeamRows.value.slice(start, end);
+});
+
+watch([filterColumn, filterValue], () => {
+  page.value = 0;
 });
 
 const teamPictureRef = ref();
@@ -184,6 +203,19 @@ onBeforeMount(async () => {
       </div>
     </div>
   </form>
+
+  <div class="row g-2 mb-3">
+    <div class="col-md-4">
+      <select v-model="filterColumn" class="form-select" aria-label="Столбец для фильтрации">
+        <option value="id">ID</option>
+        <option value="name">Название</option>
+        <option value="sport_name">Спорт</option>
+      </select>
+    </div>
+    <div class="col-md-8">
+      <input v-model="filterValue" class="form-control" placeholder="Значение для фильтрации" />
+    </div>
+  </div>
 
   <table class="table" style="width: 100%;">
     <thead>

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onBeforeMount, onBeforeUnmount, ref, computed } from "vue";
+import { onBeforeMount, onBeforeUnmount, ref, computed, watch } from "vue";
 import axios from "axios";
 import Cookies from "js-cookie";
 
@@ -49,6 +49,14 @@ const tournametToEdit = ref<{
   country: "",
 });
 const tournamets = ref<Tournamet[]>([]);
+const filterColumn = ref("name");
+const filterValue = ref("");
+const filterColumns: Record<string, (tournamet: Tournamet) => string> = {
+  id: (tournamet) => String(tournamet.id),
+  name: (tournamet) => tournamet.name,
+  sport_name: (tournamet) => tournamet.sport_name || "",
+  country: (tournamet) => tournamet.country,
+};
 const sports = ref<Sport[]>([]);
 
 const tournametStats = ref<{
@@ -60,13 +68,25 @@ const tournametStats = ref<{
 const page = ref(0);
 const pageItemsCount = ref(10);
 const pagesCount = computed(() => {
-  return Math.max(1, Math.ceil(tournamets.value.length / pageItemsCount.value));
+  return Math.max(1, Math.ceil(filteredTournametRows.value.length / pageItemsCount.value));
+});
+
+const filteredTournametRows = computed(() => {
+  const search = filterValue.value.trim().toLowerCase();
+  const getValue: (tournamet: Tournamet) => string = filterColumns[filterColumn.value] ?? (() => "");
+  return tournamets.value.filter((tournamet) =>
+    getValue(tournamet).toLowerCase().includes(search),
+  );
 });
 
 const tournametsFiltered = computed(() => {
   const start = page.value * pageItemsCount.value;
   const end = start + pageItemsCount.value;
-  return tournamets.value.slice(start, end);
+  return filteredTournametRows.value.slice(start, end);
+});
+
+watch([filterColumn, filterValue], () => {
+  page.value = 0;
 });
 
 const tournametPictureRef = ref<HTMLInputElement | null>(null);
@@ -250,6 +270,20 @@ onBeforeUnmount(() => {
       </div>
     </div>
   </form>
+
+  <div class="row g-2 mb-3">
+    <div class="col-md-4">
+      <select v-model="filterColumn" class="form-select" aria-label="Столбец для фильтрации">
+        <option value="id">ID</option>
+        <option value="name">Название</option>
+        <option value="sport_name">Спорт</option>
+        <option value="country">Страна</option>
+      </select>
+    </div>
+    <div class="col-md-8">
+      <input v-model="filterValue" class="form-control" placeholder="Значение для фильтрации" />
+    </div>
+  </div>
 
   <table class="table" style="width: 100%;">
     <thead>

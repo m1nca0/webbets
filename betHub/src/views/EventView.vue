@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onBeforeMount, ref, computed } from "vue";
+import { onBeforeMount, ref, computed, watch } from "vue";
 import axios from "axios";
 import Cookies from "js-cookie";
 
@@ -59,6 +59,16 @@ const eventToEdit = ref<{
   away_team: 0,
 });
 const events = ref<Event[]>([]);
+const filterColumn = ref("tournamet_name");
+const filterValue = ref("");
+const filterColumns: Record<string, (event: Event) => string> = {
+  id: (event) => String(event.id),
+  status: (event) => event.status ? "Завершено" : "В процессе",
+  score: (event) => `${event.score_home} : ${event.score_away}`,
+  tournamet_name: (event) => event.tournamet_name || "",
+  home_team_name: (event) => event.home_team_name || "",
+  away_team_name: (event) => event.away_team_name || "",
+};
 const tournamets = ref<Tournamet[]>([]);
 const teams = ref<Team[]>([]);
 
@@ -77,14 +87,26 @@ const eventStats = ref<{
 const page = ref(0);
 const pageItemsCount = ref(10);
 const pagesCount = computed(() => {
-  return Math.max(1, Math.ceil(events.value.length / pageItemsCount.value));
+  return Math.max(1, Math.ceil(filteredEventRows.value.length / pageItemsCount.value));
 });
 const loading = ref(false);
+
+const filteredEventRows = computed(() => {
+  const search = filterValue.value.trim().toLowerCase();
+  const getValue: (event: Event) => string = filterColumns[filterColumn.value] ?? (() => "");
+  return events.value.filter((event) =>
+    getValue(event).toLowerCase().includes(search),
+  );
+});
 
 const eventFiltered = computed(() => {
   const start = page.value * pageItemsCount.value;
   const end = start + pageItemsCount.value;
-  return events.value.slice(start, end);
+  return filteredEventRows.value.slice(start, end);
+});
+
+watch([filterColumn, filterValue], () => {
+  page.value = 0;
 });
 
 const booleanList = ref([
@@ -252,6 +274,22 @@ onBeforeMount(async () => {
       </div>
     </div>
   </form>
+
+  <div class="row g-2 mb-3">
+    <div class="col-md-4">
+      <select v-model="filterColumn" class="form-select" aria-label="Столбец для фильтрации">
+        <option value="id">ID</option>
+        <option value="status">Статус</option>
+        <option value="score">Счёт</option>
+        <option value="tournamet_name">Турнир</option>
+        <option value="home_team_name">Команда дома</option>
+        <option value="away_team_name">Команда в гостях</option>
+      </select>
+    </div>
+    <div class="col-md-8">
+      <input v-model="filterValue" class="form-control" placeholder="Значение для фильтрации" />
+    </div>
+  </div>
 
   <table class="table" style="width: 100%">
     <thead>

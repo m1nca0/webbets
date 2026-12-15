@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onBeforeMount, ref, computed } from "vue";
+import { onBeforeMount, ref, computed, watch } from "vue";
 import axios from "axios";
 import Cookies from "js-cookie";
 import { storeToRefs } from "pinia";
@@ -48,6 +48,14 @@ const betToEdit = ref<{
   user: 0,
 });
 const bets = ref<Bet[]>([]);
+const filterColumn = ref("outcome_name");
+const filterValue = ref("");
+const filterColumns: Record<string, (bet: Bet) => string> = {
+  id: (bet) => String(bet.id),
+  sum: (bet) => String(bet.sum),
+  outcome_name: (bet) => bet.outcome_name || "",
+  user_name: (bet) => bet.user_name || "",
+};
 const outcomes = ref<OutcomeOption[]>([]);
 const users = ref<UserOption[]>([]);
 
@@ -64,13 +72,25 @@ const betStats = ref<{
 const page = ref(0);
 const pageItemsCount = ref(10);
 const pagesCount = computed(() => {
-  return Math.max(1, Math.ceil(bets.value.length / pageItemsCount.value));
+  return Math.max(1, Math.ceil(filteredBets.value.length / pageItemsCount.value));
+});
+
+const filteredBets = computed(() => {
+  const search = filterValue.value.trim().toLowerCase();
+  const getValue: (bet: Bet) => string = filterColumns[filterColumn.value] ?? (() => "");
+  return bets.value.filter((bet) =>
+    getValue(bet).toLowerCase().includes(search),
+  );
 });
 
 const betsFiltered = computed(() => {
   const start = page.value * pageItemsCount.value;
   const end = start + pageItemsCount.value;
-  return bets.value.slice(start, end);
+  return filteredBets.value.slice(start, end);
+});
+
+watch([filterColumn, filterValue], () => {
+  page.value = 0;
 });
 
 async function fetchPageData() {
@@ -184,6 +204,20 @@ onBeforeMount(async () => {
       </div>
     </div>
   </form>
+
+  <div class="row g-2 mb-3">
+    <div class="col-md-4">
+      <select v-model="filterColumn" class="form-select" aria-label="Столбец для фильтрации">
+        <option value="id">ID</option>
+        <option value="sum">Сумма</option>
+        <option value="outcome_name">Исход</option>
+        <option value="user_name">Пользователь</option>
+      </select>
+    </div>
+    <div class="col-md-8">
+      <input v-model="filterValue" class="form-control" placeholder="Значение для фильтрации" />
+    </div>
+  </div>
 
   <table class="table" style="width: 100%;">
     <thead>

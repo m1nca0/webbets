@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onBeforeMount, ref, computed } from "vue";
+import { onBeforeMount, ref, computed, watch } from "vue";
 import axios from "axios";
 import Cookies from "js-cookie";
 // import { stat } from "fs";
@@ -27,6 +27,13 @@ const sportToEdit = ref<{ id: number; name: string; type: SportType }>({
 });
 
 const sports = ref<Sport[]>([]);
+const filterColumn = ref("name");
+const filterValue = ref("");
+const filterColumns: Record<string, (sport: Sport) => string> = {
+  id: (sport) => String(sport.id),
+  name: (sport) => sport.name,
+  type: (sport) => sport.type,
+};
 
 const stats = ref<{
   team: number;
@@ -41,13 +48,25 @@ const stats = ref<{
 const page = ref(0);
 const pageItemsCount = ref(10);
 const pagesCount = computed(() => {
-  return Math.max(1, Math.ceil(sports.value.length / pageItemsCount.value));
+  return Math.max(1, Math.ceil(filteredSports.value.length / pageItemsCount.value));
+});
+
+const filteredSports = computed(() => {
+  const search = filterValue.value.trim().toLowerCase();
+  const getValue: (sport: Sport) => string = filterColumns[filterColumn.value] ?? (() => "");
+  return sports.value.filter((sport) =>
+    getValue(sport).toLowerCase().includes(search),
+  );
 });
 
 const sportsFiltered = computed(() => {
   const start = page.value * pageItemsCount.value;
   const end = start + pageItemsCount.value;
-  return sports.value.slice(start, end);
+  return filteredSports.value.slice(start, end);
+});
+
+watch([filterColumn, filterValue], () => {
+  page.value = 0;
 });
 
 const sportsTypeList = ref([
@@ -169,6 +188,19 @@ onBeforeMount(async () => {
       <option v-for="s in sportsTypeList" :value="s.value">{{ s.name }}</option>
     </select>
   </div> -->
+
+  <div class="row g-2 mb-3">
+    <div class="col-md-4">
+      <select v-model="filterColumn" class="form-select" aria-label="Столбец для фильтрации">
+        <option value="id">ID</option>
+        <option value="name">Название</option>
+        <option value="type">Тип</option>
+      </select>
+    </div>
+    <div class="col-md-8">
+      <input v-model="filterValue" class="form-control" placeholder="Значение для фильтрации" />
+    </div>
+  </div>
 
   <table class="table" style="width: 100%;">
     <thead>

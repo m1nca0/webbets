@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onBeforeMount, ref, computed } from "vue";
+import { onBeforeMount, ref, computed, watch } from "vue";
 import axios from "axios";
 import Cookies from "js-cookie";
 
@@ -42,6 +42,16 @@ const outcomeToEdit = ref<{ id: number; type: string; coef: number; result: bool
   event: 0,
 });
 const outcomes = ref<Outcome[]>([]);
+const filterColumn = ref("type");
+const filterValue = ref("");
+const filterColumns: Record<string, (outcome: Outcome) => string> = {
+  id: (outcome) => String(outcome.id),
+  type: (outcome) => outcome.type,
+  coef: (outcome) => String(outcome.coef),
+  result: (outcome) => getResultLabel(outcome.result),
+  status: (outcome) => outcome.status ? "Активен" : "Неактивен",
+  event_name: (outcome) => outcome.event_name || "",
+};
 const events = ref<EventOption[]>([]);
 
 const outcomeStats = ref<{
@@ -63,13 +73,25 @@ const outcomeStats = ref<{
 const page = ref(0);
 const pageItemsCount = ref(10);
 const pagesCount = computed(() => {
-  return Math.max(1, Math.ceil(outcomes.value.length / pageItemsCount.value));
+  return Math.max(1, Math.ceil(filteredOutcomeRows.value.length / pageItemsCount.value));
+});
+
+const filteredOutcomeRows = computed(() => {
+  const search = filterValue.value.trim().toLowerCase();
+  const getValue: (outcome: Outcome) => string = filterColumns[filterColumn.value] ?? (() => "");
+  return outcomes.value.filter((outcome) =>
+    getValue(outcome).toLowerCase().includes(search),
+  );
 });
 
 const outcomesFiltered = computed(() => {
   const start = page.value * pageItemsCount.value;
   const end = start + pageItemsCount.value;
-  return outcomes.value.slice(start, end);
+  return filteredOutcomeRows.value.slice(start, end);
+});
+
+watch([filterColumn, filterValue], () => {
+  page.value = 0;
 });
 
 const resultOptions = [
@@ -259,6 +281,22 @@ onBeforeMount(async () => {
       </div>
     </div>
   </form>
+
+  <div class="row g-2 mb-3">
+    <div class="col-md-4">
+      <select v-model="filterColumn" class="form-select" aria-label="Столбец для фильтрации">
+        <option value="id">ID</option>
+        <option value="type">Тип</option>
+        <option value="coef">Коэффициент</option>
+        <option value="result">Результат</option>
+        <option value="status">Статус</option>
+        <option value="event_name">Событие</option>
+      </select>
+    </div>
+    <div class="col-md-8">
+      <input v-model="filterValue" class="form-control" placeholder="Значение для фильтрации" />
+    </div>
+  </div>
 
   <table class="table" style="width: 100%;">
     <thead>
