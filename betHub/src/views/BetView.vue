@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onBeforeMount, ref } from "vue";
+import { onBeforeMount, ref, computed } from "vue";
 import axios from "axios";
 import Cookies from "js-cookie";
 
@@ -46,6 +46,18 @@ const bets = ref<Bet[]>([]);
 const outcomes = ref<OutcomeOption[]>([]);
 const users = ref<UserOption[]>([]);
 
+const page = ref(0);
+const pageItemsCount = ref(10);
+const pagesCount = computed(() => {
+  return Math.max(1, Math.ceil(bets.value.length / pageItemsCount.value));
+});
+
+const betsFiltered = computed(() => {
+  const start = page.value * pageItemsCount.value;
+  const end = start + pageItemsCount.value;
+  return bets.value.slice(start, end);
+});
+
 async function fetchPageData() {
   const [betResponse, outcomeResponse, userResponse] = await Promise.all([
     axios.get("/api/bets/"),
@@ -53,6 +65,7 @@ async function fetchPageData() {
     axios.get("/api/users/"),
   ]);
   bets.value = betResponse.data;
+  page.value = 0;
   outcomes.value = outcomeResponse.data;
   users.value = userResponse.data;
 }
@@ -132,7 +145,7 @@ onBeforeMount(async () => {
       </tr>
     </thead>
     <tbody>
-      <tr v-for="item in bets" :key="item.id">
+      <tr v-for="item in betsFiltered" :key="item.id">
         <th scope="row">{{ item.id }}</th>
         <td>{{ item.sum }}</td>
         <td>{{ item.outcome_name || "Не указан" }}</td>
@@ -155,6 +168,36 @@ onBeforeMount(async () => {
       </tr>
     </tbody>
   </table>
+
+  <nav aria-label="Page navigation example">
+    <ul class="pagination justify-content-center">
+      <li :class="['page-item', { disabled: page <= 0 }]">
+        <a class="page-link" href="#" @click.prevent="if (page > 0) page--;">
+          Previous
+        </a>
+      </li>
+
+      <li
+        v-for="p in pagesCount"
+        :key="p"
+        :class="['page-item', { active: p - 1 === page }]"
+      >
+        <a class="page-link" href="#" @click.prevent="page = p - 1">
+          {{ p }}
+        </a>
+      </li>
+
+      <li :class="['page-item', { disabled: page >= pagesCount - 1 }]">
+        <a
+          class="page-link"
+          href="#"
+          @click.prevent="if (page < pagesCount - 1) page++;"
+        >
+          Next
+        </a>
+      </li>
+    </ul>
+  </nav>
 
   <div class="modal fade" id="editBetModal" tabindex="-1">
     <div class="modal-dialog">

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onBeforeMount, ref } from "vue";
+import { onBeforeMount, ref, computed } from "vue";
 import axios from "axios";
 import Cookies from "js-cookie";
 
@@ -38,6 +38,18 @@ const teamToEdit = ref<{
 const teams = ref<Team[]>([]);
 const sports = ref<Sport[]>([]);
 
+const page = ref(0);
+const pageItemsCount = ref(10);
+const pagesCount = computed(() => {
+  return Math.max(1, Math.ceil(teams.value.length / pageItemsCount.value));
+});
+
+const teamsFiltered = computed(() => {
+  const start = page.value * pageItemsCount.value;
+  const end = start + pageItemsCount.value;
+  return teams.value.slice(start, end);
+});
+
 const teamPictureRef = ref();
 const teamAddImageUrl = ref();
 const teamEditPictureRef = ref<HTMLInputElement | null>(null);
@@ -49,6 +61,7 @@ async function fetchPageData() {
     axios.get("/api/sports/"),
   ]);
   teams.value = teamResponse.data;
+  page.value = 0;
   sports.value = sportResponse.data;
 }
 
@@ -158,7 +171,7 @@ onBeforeMount(async () => {
       </tr>
     </thead>
     <tbody>
-      <tr v-for="item in teams" :key="item.id">
+      <tr v-for="item in teamsFiltered" :key="item.id">
         <th scope="row">{{ item.id }}</th>
         <td>{{ item.name }}</td>
         <td style="width: 1%; white-space: nowrap;">
@@ -192,6 +205,36 @@ onBeforeMount(async () => {
       </tr>
     </tbody>
   </table>
+
+  <nav aria-label="Page navigation example">
+    <ul class="pagination justify-content-center">
+      <li :class="['page-item', { disabled: page <= 0 }]">
+        <a class="page-link" href="#" @click.prevent="if (page > 0) page--;">
+          Previous
+        </a>
+      </li>
+
+      <li
+        v-for="p in pagesCount"
+        :key="p"
+        :class="['page-item', { active: p - 1 === page }]"
+      >
+        <a class="page-link" href="#" @click.prevent="page = p - 1">
+          {{ p }}
+        </a>
+      </li>
+
+      <li :class="['page-item', { disabled: page >= pagesCount - 1 }]">
+        <a
+          class="page-link"
+          href="#"
+          @click.prevent="if (page < pagesCount - 1) page++;"
+        >
+          Next
+        </a>
+      </li>
+    </ul>
+  </nav>
 
   <div
     v-for="item in teams"

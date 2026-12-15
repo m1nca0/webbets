@@ -1,11 +1,7 @@
 <script setup lang="ts">
-import { onBeforeMount, ref } from "vue";
+import { onBeforeMount, ref, computed } from "vue";
 import axios from "axios";
 import Cookies from "js-cookie";
-
-onBeforeMount(() => {
-  axios.defaults.headers.common["X-CSRFToken"] = Cookies.get("csrftoken");
-});
 
 interface Event {
   id: number;
@@ -66,6 +62,19 @@ const events = ref<Event[]>([]);
 const tournamets = ref<Tournamet[]>([]);
 const teams = ref<Team[]>([]);
 
+const page = ref(0);
+const pageItemsCount = ref(10);
+const pagesCount = computed(() => {
+  return Math.max(1, Math.ceil(events.value.length / pageItemsCount.value));
+});
+const loading = ref(false);
+
+const eventFiltered = computed(() => {
+  const start = page.value * pageItemsCount.value;
+  const end = start + pageItemsCount.value;
+  return events.value.slice(start, end);
+});
+
 const booleanList = ref([
   { value: true, name: "Да" },
   { value: false, name: "Нет" },
@@ -78,15 +87,9 @@ async function fetchPageData() {
     axios.get("/api/team/"),
   ]);
   events.value = eventResponse.data;
+  page.value = 0;
   tournamets.value = tournametResponse.data;
   teams.value = teamResponse.data;
-}
-
-function getEventName(event: Event) {
-  const teams = [event.home_team_name, event.away_team_name]
-    .filter((name): name is string => Boolean(name))
-    .join(" — ");
-  return [event.tournamet_name, teams].filter(Boolean).join(": ") || "Событие";
 }
 
 async function onEventsToAdd() {
@@ -112,12 +115,16 @@ async function onUpdateEvent() {
 }
 
 onBeforeMount(async () => {
+  axios.defaults.headers.common["X-CSRFToken"] = Cookies.get("csrftoken");
   await fetchPageData();
 });
 </script>
 
 <template>
-  <form @submit.prevent.stop="onEventsToAdd" style="margin-bottom: 15px; margin-top: 15px;">
+  <form
+    @submit.prevent.stop="onEventsToAdd"
+    style="margin-bottom: 15px; margin-top: 15px"
+  >
     <div class="row">
       <div class="col">
         <div class="form-floating">
@@ -153,12 +160,12 @@ onBeforeMount(async () => {
       </div>
       <div class="col">
         <div class="form-floating">
-          <select
-            class="form-select"
-            v-model="eventToAdd.tournamet"
-            required
-          >
-            <option :value="tournamet.id" v-for="tournamet in tournamets" :key="tournamet.id">
+          <select class="form-select" v-model="eventToAdd.tournamet" required>
+            <option
+              :value="tournamet.id"
+              v-for="tournamet in tournamets"
+              :key="tournamet.id"
+            >
               {{ tournamet.name }}
             </option>
           </select>
@@ -167,11 +174,7 @@ onBeforeMount(async () => {
       </div>
       <div class="col">
         <div class="form-floating">
-          <select
-            class="form-select"
-            v-model="eventToAdd.home_team"
-            required
-          >
+          <select class="form-select" v-model="eventToAdd.home_team" required>
             <option :value="team.id" v-for="team in teams" :key="team.id">
               {{ team.name }}
             </option>
@@ -181,11 +184,7 @@ onBeforeMount(async () => {
       </div>
       <div class="col">
         <div class="form-floating">
-          <select
-            class="form-select"
-            v-model="eventToAdd.away_team"
-            required
-          >
+          <select class="form-select" v-model="eventToAdd.away_team" required>
             <option :value="team.id" v-for="team in teams" :key="team.id">
               {{ team.name }}
             </option>
@@ -199,7 +198,7 @@ onBeforeMount(async () => {
     </div>
   </form>
 
-  <table class="table" style="width: 100%;">
+  <table class="table" style="width: 100%">
     <thead>
       <tr>
         <th scope="col">#</th>
@@ -212,15 +211,15 @@ onBeforeMount(async () => {
       </tr>
     </thead>
     <tbody>
-      <tr v-for="item in events" :key="item.id">
+      <tr v-for="item in eventFiltered" :key="item.id">
         <th scope="row">{{ item.id }}</th>
         <td>{{ item.status ? "Завершено" : "В процессе" }}</td>
         <td>{{ item.score_home }} : {{ item.score_away }}</td>
         <td>{{ item.tournamet_name || "Не указан" }}</td>
         <td>{{ item.home_team_name || "Не указана" }}</td>
         <td>{{ item.away_team_name || "Не указана" }}</td>
-        <td style="width: 1%; white-space: nowrap;">
-          <div style="display: flex; justify-content: center;">
+        <td style="width: 1%; white-space: nowrap">
+          <div style="display: flex; justify-content: center">
             <button
               class="btn btn-success"
               @click="onEventEditClick(item)"
@@ -237,6 +236,36 @@ onBeforeMount(async () => {
       </tr>
     </tbody>
   </table>
+
+  <nav aria-label="Page navigation example">
+    <ul class="pagination justify-content-center">
+      <li :class="['page-item', { disabled: page <= 0 }]">
+        <a class="page-link" href="#" @click.prevent="if (page > 0) page--;">
+          Previous
+        </a>
+      </li>
+
+      <li
+        v-for="p in pagesCount"
+        :key="p"
+        :class="['page-item', { active: p - 1 === page }]"
+      >
+        <a class="page-link" href="#" @click.prevent="page = p - 1">
+          {{ p }}
+        </a>
+      </li>
+
+      <li :class="['page-item', { disabled: page >= pagesCount - 1 }]">
+        <a
+          class="page-link"
+          href="#"
+          @click.prevent="if (page < pagesCount - 1) page++;"
+        >
+          Next
+        </a>
+      </li>
+    </ul>
+  </nav>
 
   <div class="modal fade" id="editEventModal" tabindex="-1">
     <div class="modal-dialog">
@@ -284,11 +313,12 @@ onBeforeMount(async () => {
             </div>
             <div class="col">
               <div class="form-floating">
-                <select
-                  class="form-select"
-                  v-model="eventToEdit.tournamet"
-                >
-                  <option :value="tournamet.id" v-for="tournamet in tournamets" :key="tournamet.id">
+                <select class="form-select" v-model="eventToEdit.tournamet">
+                  <option
+                    :value="tournamet.id"
+                    v-for="tournamet in tournamets"
+                    :key="tournamet.id"
+                  >
                     {{ tournamet.name }}
                   </option>
                 </select>
@@ -297,10 +327,7 @@ onBeforeMount(async () => {
             </div>
             <div class="col">
               <div class="form-floating">
-                <select
-                  class="form-select"
-                  v-model="eventToEdit.home_team"
-                >
+                <select class="form-select" v-model="eventToEdit.home_team">
                   <option :value="team.id" v-for="team in teams" :key="team.id">
                     {{ team.name }}
                   </option>
@@ -310,10 +337,7 @@ onBeforeMount(async () => {
             </div>
             <div class="col">
               <div class="form-floating">
-                <select
-                  class="form-select"
-                  v-model="eventToEdit.away_team"
-                >
+                <select class="form-select" v-model="eventToEdit.away_team">
                   <option :value="team.id" v-for="team in teams" :key="team.id">
                     {{ team.name }}
                   </option>

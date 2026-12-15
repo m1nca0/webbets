@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onBeforeMount, ref } from "vue";
+import { onBeforeMount, ref, computed } from "vue";
 import axios from "axios";
 import Cookies from "js-cookie";
 
@@ -44,6 +44,18 @@ const outcomeToEdit = ref<{ id: number; type: string; coef: number; result: bool
 const outcomes = ref<Outcome[]>([]);
 const events = ref<EventOption[]>([]);
 
+const page = ref(0);
+const pageItemsCount = ref(10);
+const pagesCount = computed(() => {
+  return Math.max(1, Math.ceil(outcomes.value.length / pageItemsCount.value));
+});
+
+const outcomesFiltered = computed(() => {
+  const start = page.value * pageItemsCount.value;
+  const end = start + pageItemsCount.value;
+  return outcomes.value.slice(start, end);
+});
+
 const resultOptions = [
   { value: true, name: "Да" },
   { value: false, name: "Нет" },
@@ -65,6 +77,7 @@ async function fetchPageData() {
     axios.get("/api/event/"),
   ]);
   outcomes.value = outcomeResponse.data;
+  page.value = 0;
   events.value = eventResponse.data;
 }
 
@@ -185,7 +198,7 @@ onBeforeMount(async () => {
       </tr>
     </thead>
     <tbody>
-      <tr v-for="item in outcomes" :key="item.id">
+      <tr v-for="item in outcomesFiltered" :key="item.id">
         <th scope="row">{{ item.id }}</th>
         <td>{{ item.type }}</td>
         <td>{{ item.coef }}</td>
@@ -210,6 +223,36 @@ onBeforeMount(async () => {
       </tr>
     </tbody>
   </table>
+
+  <nav aria-label="Page navigation example">
+    <ul class="pagination justify-content-center">
+      <li :class="['page-item', { disabled: page <= 0 }]">
+        <a class="page-link" href="#" @click.prevent="if (page > 0) page--;">
+          Previous
+        </a>
+      </li>
+
+      <li
+        v-for="p in pagesCount"
+        :key="p"
+        :class="['page-item', { active: p - 1 === page }]"
+      >
+        <a class="page-link" href="#" @click.prevent="page = p - 1">
+          {{ p }}
+        </a>
+      </li>
+
+      <li :class="['page-item', { disabled: page >= pagesCount - 1 }]">
+        <a
+          class="page-link"
+          href="#"
+          @click.prevent="if (page < pagesCount - 1) page++;"
+        >
+          Next
+        </a>
+      </li>
+    </ul>
+  </nav>
 
   <div class="modal fade" id="editOutcomeModal" tabindex="-1">
     <div class="modal-dialog">

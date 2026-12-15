@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onBeforeMount, onBeforeUnmount, ref } from "vue";
+import { onBeforeMount, onBeforeUnmount, ref, computed } from "vue";
 import axios from "axios";
 import Cookies from "js-cookie";
 
@@ -51,6 +51,18 @@ const tournametToEdit = ref<{
 const tournamets = ref<Tournamet[]>([]);
 const sports = ref<Sport[]>([]);
 
+const page = ref(0);
+const pageItemsCount = ref(10);
+const pagesCount = computed(() => {
+  return Math.max(1, Math.ceil(tournamets.value.length / pageItemsCount.value));
+});
+
+const tournametsFiltered = computed(() => {
+  const start = page.value * pageItemsCount.value;
+  const end = start + pageItemsCount.value;
+  return tournamets.value.slice(start, end);
+});
+
 const tournametPictureRef = ref<HTMLInputElement | null>(null);
 const tournametAddPictures = ref<PendingPicture[]>([]);
 const tournametEditPictureRef = ref<HTMLInputElement | null>(null);
@@ -62,6 +74,7 @@ async function fetchPageData() {
     axios.get("/api/sports/"),
   ]);
   tournamets.value = tournametResponse.data;
+  page.value = 0;
   sports.value = sportResponse.data;
 }
 
@@ -225,7 +238,7 @@ onBeforeUnmount(() => {
       </tr>
     </thead>
     <tbody>
-      <tr v-for="item in tournamets" :key="item.id">
+      <tr v-for="item in tournametsFiltered" :key="item.id">
         <th scope="row">{{ item.id }}</th>
         <td>{{ item.name }}</td>
         <td style="width: 1%; white-space: nowrap;">
@@ -260,6 +273,36 @@ onBeforeUnmount(() => {
       </tr>
     </tbody>
   </table>
+
+  <nav aria-label="Page navigation example">
+    <ul class="pagination justify-content-center">
+      <li :class="['page-item', { disabled: page <= 0 }]">
+        <a class="page-link" href="#" @click.prevent="if (page > 0) page--;">
+          Previous
+        </a>
+      </li>
+
+      <li
+        v-for="p in pagesCount"
+        :key="p"
+        :class="['page-item', { active: p - 1 === page }]"
+      >
+        <a class="page-link" href="#" @click.prevent="page = p - 1">
+          {{ p }}
+        </a>
+      </li>
+
+      <li :class="['page-item', { disabled: page >= pagesCount - 1 }]">
+        <a
+          class="page-link"
+          href="#"
+          @click.prevent="if (page < pagesCount - 1) page++;"
+        >
+          Next
+        </a>
+      </li>
+    </ul>
+  </nav>
 
   <div
     v-for="item in tournamets"
