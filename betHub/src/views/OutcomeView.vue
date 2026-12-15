@@ -342,7 +342,7 @@ onBeforeMount(async () => {
           ></button>
         </div>
         <div class="modal-body">
-          <div class="row">
+          <div class="row" style="gap: 10px">
             <div class="col">
               <div class="form-floating">
                 <input
@@ -353,6 +353,7 @@ onBeforeMount(async () => {
                 <label for="floatingInput">Тип</label>
               </div>
             </div>
+            <div class="w-100"></div>
             <div class="col">
               <div class="form-floating">
                 <input
@@ -364,7 +365,8 @@ onBeforeMount(async () => {
                 <label for="floatingInput">Коэффициент</label>
               </div>
             </div>
-            <div class="col-auto">
+            <div class="w-100"></div>
+            <div class="col">
               <div class="form-floating">
                 <select class="form-select" v-model="outcomeToEdit.result">
                   <option :value="option.value" v-for="option in resultOptions">
@@ -374,7 +376,8 @@ onBeforeMount(async () => {
                 <label for="floatingInput">Результат</label>
               </div>
             </div>
-            <div class="col-auto">
+            <div class="w-100"></div>
+            <div class="col">
               <div class="form-floating">
                 <select class="form-select" v-model="outcomeToEdit.status">
                   <option :value="b.value" v-for="b in booleanList">
@@ -384,7 +387,8 @@ onBeforeMount(async () => {
                 <label for="floatingInput">Статус</label>
               </div>
             </div>
-            <div class="col-auto">
+            <div class="w-100"></div>
+            <div class="col">
               <div class="form-floating">
                 <select
                   class="form-select"

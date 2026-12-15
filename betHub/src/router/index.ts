@@ -9,6 +9,8 @@ import TournametView from '@/views/TournametView.vue'
 import LoginPage from '@/pages/LoginPage.vue'
 // @ts-expect-error Vue single-file component types are provided by the Vue tooling.
 import MainPage from '@/pages/MainPage.vue'
+// @ts-expect-error Vue single-file component types are provided by the Vue tooling.
+import TOTPPage from '@/pages/TOTPPage.vue'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -52,6 +54,11 @@ const router = createRouter({
       path: '/sport',
       name: 'SportsView',
       component: SportsView
+    },
+    {
+      path: '/totp',
+      name: 'TOTPPage',
+      component: TOTPPage
     }
   ]
 })

@@ -2,10 +2,15 @@
 import { onBeforeMount, ref, computed } from "vue";
 import axios from "axios";
 import Cookies from "js-cookie";
+import { storeToRefs } from "pinia";
+import useProfileStore from "@/stores/profileStore";
 
 onBeforeMount(() => {
   axios.defaults.headers.common["X-CSRFToken"] = Cookies.get("csrftoken");
 });
+
+const profileStore = useProfileStore();
+const { isAuthenticated } = storeToRefs(profileStore);
 
 interface Bet {
   id: number;
@@ -151,6 +156,7 @@ onBeforeMount(async () => {
           <input
             type="number"
             step="0.01"
+            min="0"
             class="form-control"
             v-model="betToAdd.sum"
             required
@@ -174,7 +180,7 @@ onBeforeMount(async () => {
         </div>
       </div>
       <div class="col-auto">
-        <button class="btn btn-primary">Добавить</button>
+        <button class="btn btn-primary" :disabled="!isAuthenticated">Добавить</button>
       </div>
     </div>
   </form>
@@ -199,13 +205,14 @@ onBeforeMount(async () => {
           <div style="display: flex; justify-content: center;">
             <button
               class="btn btn-success"
+              :disabled="!isAuthenticated"
               @click="onBetEditClick(item)"
               data-bs-toggle="modal"
               data-bs-target="#editBetModal"
             >
               <i class="bi bi-pen-fill"></i>
             </button>
-            <button class="btn btn-danger" @click="onRemoveClick(item)">
+            <button class="btn btn-danger" :disabled="!isAuthenticated" @click="onRemoveClick(item)">
               <i class="bi bi-x"></i>
             </button>
           </div>
@@ -257,12 +264,13 @@ onBeforeMount(async () => {
           ></button>
         </div>
         <div class="modal-body">
-          <div class="row">
+          <div class="row" style="gap: 10px">
             <div class="col">
               <div class="form-floating">
                 <input
                   type="number"
                   step="0.01"
+                  min="0"
                   class="form-control"
                   v-model="betToEdit.sum"
                 />
@@ -308,6 +316,7 @@ onBeforeMount(async () => {
             data-bs-dismiss="modal"
             type="button"
             class="btn btn-primary"
+            :disabled="!isAuthenticated"
             @click="onUpdateBet"
           >
             Сохранить

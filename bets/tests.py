@@ -1,12 +1,22 @@
 import tempfile
+import time
 
 from django.test import TestCase
 from django.core.files.uploadedfile import SimpleUploadedFile
 from bets.models import Bet, Outcome, Sport, Team, Tournamet, Event
 from django.contrib.auth.models import User
 from model_bakery import baker
+import pyotp
 from rest_framework.test import APIClient
 # Create your tests here.
+
+
+def activate_totp_session(client):
+    session = client.session
+    session["totp_activated"] = True
+    session["totp_timeout"] = time.time() + 30
+    session.save()
+
 
 class ProfileLoginTestCase(TestCase):
     def test_login_with_valid_credentials_sets_session(self):
@@ -44,6 +54,16 @@ class BetCreationTestCase(TestCase):
         another_user = User.objects.create_user(username="another-user", password="password")
         outcome = baker.make(Outcome)
         self.client.force_login(creator)
+        creator.profile.totp_key = pyotp.random_base32()
+        creator.profile.save()
+
+        totp_response = self.client.post(
+            "/api/profile/validate-totp/",
+            {"key": pyotp.TOTP(creator.profile.totp_key).now()},
+            format="json",
+        )
+        self.assertEqual(totp_response.status_code, 200)
+        self.assertEqual(totp_response.json()["status"], "ok")
 
         response = self.client.post(
             "/api/bets/",
@@ -58,6 +78,66 @@ class BetCreationTestCase(TestCase):
         self.assertEqual(response.status_code, 201, response.content)
         bet = Bet.objects.get(pk=response.json()["id"])
         self.assertEqual(bet.user, creator)
+
+    def test_authenticated_user_cannot_create_bet_without_totp(self):
+        creator = User.objects.create_user(username="bet-no-totp", password="password")
+        outcome = baker.make(Outcome)
+        self.client.force_login(creator)
+
+        response = self.client.post(
+            "/api/bets/",
+            {"sum": 25, "outcome": outcome.id},
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, 403)
+        self.assertFalse(Bet.objects.exists())
+
+    def test_expired_totp_cannot_create_bet(self):
+        creator = User.objects.create_user(username="bet-expired-totp", password="password")
+        outcome = baker.make(Outcome)
+        self.client.force_login(creator)
+        session = self.client.session
+        session["totp_activated"] = True
+        session["totp_timeout"] = time.time() - 1
+        session.save()
+
+        response = self.client.post(
+            "/api/bets/",
+            {"sum": 25, "outcome": outcome.id},
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, 403)
+        self.assertFalse(Bet.objects.exists())
+
+    def test_other_records_also_require_totp_for_creation(self):
+        creator = User.objects.create_user(username="sport-no-totp", password="password")
+        self.client.force_login(creator)
+
+        response = self.client.post(
+            "/api/sports/",
+            {"name": "Football", "type": "team"},
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, 403)
+        self.assertFalse(Sport.objects.exists())
+
+    def test_authenticated_user_cannot_edit_records_without_totp(self):
+        creator = User.objects.create_user(username="edit-no-totp", password="password")
+        sport = baker.make(Sport, name="Original")
+        self.client.force_login(creator)
+
+        response = self.client.put(
+            f"/api/sports/{sport.id}/",
+            {"name": "Changed", "type": sport.type},
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, 403)
+        sport.refresh_from_db()
+        self.assertEqual(sport.name, "Original")
 
     def test_anonymous_user_cannot_create_bet(self):
         outcome = baker.make(Outcome)
@@ -108,11 +188,51 @@ class BetVisibilityTestCase(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json(), [])
 
+    def test_stats_only_include_authenticated_users_bets(self):
+        self.own_bet.sum = 25
+        self.own_bet.save()
+        self.other_bet.sum = 75
+        self.other_bet.save()
+        self.client.force_login(self.user)
+
+        response = self.client.get("/api/bets/stats/")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json(), {
+            "total_bets": 1,
+            "total_sum": 25,
+            "average_bet_sum": 25,
+        })
+
+    def test_superuser_stats_only_include_their_own_bets(self):
+        baker.make(Bet, user=self.admin, sum=40)
+        self.client.force_login(self.admin)
+
+        response = self.client.get("/api/bets/stats/")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json(), {
+            "total_bets": 1,
+            "total_sum": 40,
+            "average_bet_sum": 40,
+        })
+
+    def test_anonymous_user_gets_empty_bet_stats(self):
+        response = self.client.get("/api/bets/stats/")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json(), {
+            "total_bets": 0,
+            "total_sum": 0,
+            "average_bet_sum": 0,
+        })
+
 
 class BetsViewTestCase(TestCase):
     def setUp(self):
-        admin = User.objects.create_superuser(username="test-admin", password="test-password")
-        self.client.force_login(admin)
+        self.admin = User.objects.create_superuser(username="test-admin", password="test-password")
+        self.client.force_login(self.admin)
+        activate_totp_session(self.client)
 
     def test_list(self):
         self.assertEqual(1,1)
@@ -388,6 +508,8 @@ class BetsViewTestCase(TestCase):
     def test_create_and_extend_tournamet_photo_gallery(self):
         sport = baker.make(Sport)
         client = APIClient()
+        client.force_login(self.admin)
+        activate_totp_session(client)
 
         with tempfile.TemporaryDirectory() as media_root:
             with self.settings(MEDIA_ROOT=media_root):
@@ -649,6 +771,7 @@ class BetsViewTestCase(TestCase):
         assert 'coef' not in data
 
         self.client.force_login(user)
+        activate_totp_session(self.client)
         r = self.client.put(f"/api/bets/{bet.id}/", {
             "sum": bet.sum,
             "outcome": bet.outcome.id,

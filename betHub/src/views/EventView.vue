@@ -335,7 +335,7 @@ onBeforeMount(async () => {
           ></button>
         </div>
         <div class="modal-body">
-          <div class="row">
+          <div class="row" style="gap: 10px">
             <div class="col">
               <div class="form-floating">
                 <select class="form-select" v-model="eventToEdit.status">
@@ -346,6 +346,7 @@ onBeforeMount(async () => {
                 <label for="floatingInput">Статус</label>
               </div>
             </div>
+            <div class="w-100"></div>
             <div class="col">
               <div class="form-floating">
                 <input
@@ -356,6 +357,7 @@ onBeforeMount(async () => {
                 <label for="floatingInput">Счет хозяев</label>
               </div>
             </div>
+            <div class="w-100"></div>
             <div class="col">
               <div class="form-floating">
                 <input
@@ -366,6 +368,7 @@ onBeforeMount(async () => {
                 <label for="floatingInput">Счет гостей</label>
               </div>
             </div>
+            <div class="w-100"></div>
             <div class="col">
               <div class="form-floating">
                 <select class="form-select" v-model="eventToEdit.tournamet">
@@ -380,6 +383,7 @@ onBeforeMount(async () => {
                 <label for="floatingInput">Турнир</label>
               </div>
             </div>
+            <div class="w-100"></div>
             <div class="col">
               <div class="form-floating">
                 <select class="form-select" v-model="eventToEdit.home_team">
@@ -390,6 +394,7 @@ onBeforeMount(async () => {
                 <label for="floatingInput">Команда дома</label>
               </div>
             </div>
+            <div class="w-100"></div>
             <div class="col">
               <div class="form-floating">
                 <select class="form-select" v-model="eventToEdit.away_team">

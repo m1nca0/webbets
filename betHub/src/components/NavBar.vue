@@ -16,7 +16,7 @@ async function onLogoutButtonClick() {
 
 <template>
   <nav class="navbar navbar-expand-lg navbar-light bg-light">
-    <a class="navbar-brand" href="#">BetHub</a>
+    <a class="navbar-brand" href="/">BetHub</a>
     <button
       class="navbar-toggler"
       type="button"
@@ -34,36 +34,28 @@ async function onLogoutButtonClick() {
     >
       <ul class="navbar-nav">
         <li class="nav-item active">
-          <RouterLink class="nav-link" to="/bet">Ставки</RouterLink>
+          <router-link class="nav-link" to="/bet">Ставки</router-link>
         </li>
         <li class="nav-item">
-          <RouterLink class="nav-link" to="/sport">Виды спорта</RouterLink>
+          <router-link class="nav-link" to="/sport">Виды спорта</router-link>
         </li>
         <li class="nav-item">
-          <RouterLink class="nav-link" to="/outcome">Исходы</RouterLink>
+          <router-link class="nav-link" to="/outcome">Исходы</router-link>
         </li>
         <li class="nav-item">
-          <RouterLink class="nav-link" to="/event">События</RouterLink>
+          <router-link class="nav-link" to="/event">События</router-link>
         </li>
         <li class="nav-item">
-          <RouterLink class="nav-link" to="/team">Команды</RouterLink>
+          <router-link class="nav-link" to="/team">Команды</router-link>
         </li>
         <li class="nav-item">
-          <RouterLink class="nav-link" to="/tournamet">Турниры</RouterLink>
+          <router-link class="nav-link" to="/tournamet">Турниры</router-link>
         </li>
-        <li class="nav-item dropdown">
-          <a
-            class="nav-link dropdown-toggle"
-            href="#"
-            role="button"
-            data-bs-toggle="dropdown"
-            aria-expanded="false"
-          >
-            Пользователь
-          </a>
-          <ul class="dropdown-menu">
-            <li><a class="dropdown-item" href="/admin">Админка</a></li>
-          </ul>
+        <li class="nav-item">
+          <router-link class="nav-link" to="/totp">TOTP</router-link>
+        </li>
+        <li class="nav-item">
+          <a class="nav-link" href="/admin">Admin</a>
         </li>
       </ul>
       <div role="search">

@@ -1,6 +1,8 @@
+import time
+import pyotp
 from rest_framework.viewsets import GenericViewSet
 from rest_framework.decorators import action
-from rest_framework.permissions import IsAuthenticatedOrReadOnly
+from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework import mixins
 from django.contrib.auth.models import User
@@ -11,6 +13,8 @@ from rest_framework import serializers
 from django.db.models import Avg, Count, Max, Min, Sum, F
 
 from bets.models import Sport, Outcome, Bet, Event, Team, Tournamet, TournametPhoto, Profile
+
+from bets.permissions import TotpRequired
 
 from bets.serializers import SportSerializer, OutcomeSerializer, BetSerializer, EventSerializer, TeamSerializer, TournametSerializer, UserSerializer
 
@@ -48,6 +52,7 @@ class SportsViewset(
     GenericViewSet):
     queryset = Sport.objects.all()
     serializer_class = SportSerializer
+    permission_classes = [TotpRequired]
     
     class StatsSerializer(serializers.Serializer):
         team = serializers.IntegerField()
@@ -77,6 +82,7 @@ class OutcomeViewset(
     GenericViewSet):
     queryset = Outcome.objects.all()
     serializer_class = OutcomeSerializer
+    permission_classes = [TotpRequired]
 
     class StatsSerializer(serializers.Serializer):
         total_outcomes = serializers.IntegerField()
@@ -124,20 +130,25 @@ class BetViewset(
 
     @action(detail=False, methods=["GET"], url_path="stats")
     def get_stats(self, request, *args, **kwargs):
-        total = Bet.objects.count()
-        total_sum = Bet.objects.aggregate(s=Sum("sum"))["s"] or 0.0
-        avg_sum = Bet.objects.aggregate(avg=Avg("sum"))["avg"] or 0.0
+        bets = self.get_queryset()
+        if request.user.is_authenticated:
+            bets = bets.filter(user=request.user)
+        aggregates = bets.aggregate(
+            total=Count("id"),
+            total_sum=Sum("sum"),
+            average_sum=Avg("sum"),
+        )
 
         stats = {
-            "total_bets": total,
-            "total_sum": round(total_sum, 2),
-            "average_bet_sum": round(avg_sum, 2),
+            "total_bets": aggregates["total"] or 0,
+            "total_sum": round(aggregates["total_sum"] or 0.0, 2),
+            "average_bet_sum": round(aggregates["average_sum"] or 0.0, 2),
         }
 
         serializer = self.StatsSerializer(instance=stats)
         return Response(serializer.data)
 
-    permission_classes = [IsAuthenticatedOrReadOnly]
+    permission_classes = [TotpRequired]
 
     def get_queryset(self):
         queryset = self.queryset.select_related('user', 'outcome')
@@ -160,6 +171,7 @@ class EventViewset(
     GenericViewSet):
     queryset = Event.objects.all()
     serializer_class = EventSerializer
+    permission_classes = [TotpRequired]
 
     class StatsSerializer(serializers.Serializer):
         total_events = serializers.IntegerField()
@@ -197,6 +209,7 @@ class TeamViewset(
     GenericViewSet):
     queryset = Team.objects.all()
     serializer_class = TeamSerializer
+    permission_classes = [TotpRequired]
 
     class StatsSerializer(serializers.Serializer):
         total_teams = serializers.IntegerField()
@@ -221,6 +234,7 @@ class TournametViewset(
     GenericViewSet):
     queryset = Tournamet.objects.prefetch_related("photos")
     serializer_class = TournametSerializer
+    permission_classes = [TotpRequired]
 
     class StatsSerializer(serializers.Serializer):
         total_tournaments = serializers.IntegerField()
@@ -260,6 +274,50 @@ class ProfileViewSet(GenericViewSet):
         client_profiles = serializers.IntegerField()
         undefined_profiles = serializers.IntegerField()
 
+    @action(
+        detail=False,
+        url_path="refresh-totp",
+        methods=["POST"],
+        permission_classes=[IsAuthenticated],
+    )
+    def refresh_totp(self, request, *args, **kwargs):
+        random_str = pyotp.random_base32()
+        self.request.user.profile.totp_key = random_str
+        self.request.user.profile.save()
+        request.session["totp_activated"] = False
+        request.session.pop("totp_timeout", None)
+
+        k = pyotp.totp.TOTP(self.request.user.profile.totp_key)
+
+        url  = k.provisioning_uri(name=self.request.user.username, issuer_name="Система отмечания")
+        return Response({
+            "url": url
+        })
+
+    @action(
+        detail=False,
+        url_path="validate-totp",
+        methods=["POST"],
+        permission_classes=[IsAuthenticated],
+    )
+    def validate_totp(self, request, *args, **kwargs):
+        class InnerSerializer(serializers.Serializer):
+            key = serializers.CharField()
+        
+        serializer = InnerSerializer(data=self.request.data)
+        serializer.is_valid(raise_exception=True)
+        
+        k = pyotp.totp.TOTP(self.request.user.profile.totp_key)
+
+        if k.verify(serializer.validated_data['key']):
+            request.session["totp_activated"] = True
+            request.session["totp_timeout"] = time.time() + 30
+            return Response({'status': 'ok'})
+
+        request.session["totp_activated"] = False
+        request.session.pop("totp_timeout", None)
+        return Response({'status': 'resticted'})
+    
     @action(detail=False, methods=["GET"], url_path="stats")
     def get_stats(self, request, *args, **kwargs):
         total = Profile.objects.count()
