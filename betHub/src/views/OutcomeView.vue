@@ -26,14 +26,27 @@ interface EventOption {
   score_away: number;
 }
 
-const outcomeToAdd = ref<{ type: string; coef: number; result: boolean | null; status: boolean; event: number }>({
+const outcomeToAdd = ref<{
+  type: string;
+  coef: number;
+  result: boolean | null;
+  status: boolean;
+  event: number;
+}>({
   type: "",
   coef: 0,
   result: null,
   status: false,
   event: 0,
 });
-const outcomeToEdit = ref<{ id: number; type: string; coef: number; result: boolean | null; status: boolean; event: number }>({
+const outcomeToEdit = ref<{
+  id: number;
+  type: string;
+  coef: number;
+  result: boolean | null;
+  status: boolean;
+  event: number;
+}>({
   id: 0,
   type: "",
   coef: 0,
@@ -49,7 +62,7 @@ const filterColumns: Record<string, (outcome: Outcome) => string> = {
   type: (outcome) => outcome.type,
   coef: (outcome) => String(outcome.coef),
   result: (outcome) => getResultLabel(outcome.result),
-  status: (outcome) => outcome.status ? "Активен" : "Неактивен",
+  status: (outcome) => (outcome.status ? "Активен" : "Неактивен"),
   event_name: (outcome) => outcome.event_name || "",
 };
 const events = ref<EventOption[]>([]);
@@ -67,18 +80,22 @@ const outcomeStats = ref<{
   pending_outcomes: 0,
   winning_outcomes: 0,
   losing_outcomes: 0,
-  average_coef: 0
+  average_coef: 0,
 });
 
 const page = ref(0);
 const pageItemsCount = ref(10);
 const pagesCount = computed(() => {
-  return Math.max(1, Math.ceil(filteredOutcomeRows.value.length / pageItemsCount.value));
+  return Math.max(
+    1,
+    Math.ceil(filteredOutcomeRows.value.length / pageItemsCount.value),
+  );
 });
 
 const filteredOutcomeRows = computed(() => {
   const search = filterValue.value.trim().toLowerCase();
-  const getValue: (outcome: Outcome) => string = filterColumns[filterColumn.value] ?? (() => "");
+  const getValue: (outcome: Outcome) => string =
+    filterColumns[filterColumn.value] ?? (() => "");
   return outcomes.value.filter((outcome) =>
     getValue(outcome).toLowerCase().includes(search),
   );
@@ -120,7 +137,7 @@ async function fetchPageData() {
 }
 
 async function fetchOutcomeStats() {
-  const r = await axios.get("/api/outcome/stats")
+  const r = await axios.get("/api/outcome/stats");
   outcomeStats.value = r.data;
 }
 
@@ -217,7 +234,10 @@ onBeforeMount(async () => {
       </div>
     </div>
   </div>
-  <form @submit.prevent.stop="onOutcomesToAdd" style="margin-bottom: 15px; margin-top: 15px;">
+  <form
+    @submit.prevent.stop="onOutcomesToAdd"
+    style="margin-bottom: 15px; margin-top: 15px"
+  >
     <div class="row">
       <div class="col">
         <div class="form-floating">
@@ -264,11 +284,7 @@ onBeforeMount(async () => {
       </div>
       <div class="col-auto">
         <div class="form-floating">
-          <select
-            class="form-select"
-            v-model="outcomeToAdd.event"
-            required
-          >
+          <select class="form-select" v-model="outcomeToAdd.event" required>
             <option :value="event.id" v-for="event in events" :key="event.id">
               {{ getEventName(event) }}
             </option>
@@ -284,7 +300,11 @@ onBeforeMount(async () => {
 
   <div class="row g-2 mb-3">
     <div class="col-md-4">
-      <select v-model="filterColumn" class="form-select" aria-label="Столбец для фильтрации">
+      <select
+        v-model="filterColumn"
+        class="form-select"
+        aria-label="Столбец для фильтрации"
+      >
         <option value="id">ID</option>
         <option value="type">Тип</option>
         <option value="coef">Коэффициент</option>
@@ -294,11 +314,15 @@ onBeforeMount(async () => {
       </select>
     </div>
     <div class="col-md-8">
-      <input v-model="filterValue" class="form-control" placeholder="Значение для фильтрации" />
+      <input
+        v-model="filterValue"
+        class="form-control"
+        placeholder="Значение для фильтрации"
+      />
     </div>
   </div>
 
-  <table class="table" style="width: 100%;">
+  <table class="table" style="width: 100%">
     <thead>
       <tr>
         <th scope="col">#</th>
@@ -318,18 +342,40 @@ onBeforeMount(async () => {
         <td>{{ getResultLabel(item.result) }}</td>
         <td>{{ item.status ? "Активен" : "Неактивен" }}</td>
         <td>{{ item.event_name || "Не указано" }}</td>
-        <td style="width: 1%; white-space: nowrap;">
-          <div style="display: flex; justify-content: center;">
+        <td style="width: 1%; white-space: nowrap">
+          <div style="display: flex; justify-content: space-between; gap: 5px">
             <button
               class="btn btn-success"
               @click="onOutcomeEditClick(item)"
               data-bs-toggle="modal"
               data-bs-target="#editOutcomeModal"
             >
-              <i class="bi bi-pen-fill"></i>
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                width="16"
+                height="16"
+                fill="currentColor"
+                class="bi bi-pencil"
+                viewBox="0 0 16 16"
+              >
+                <path
+                  d="M12.146.146a.5.5 0 0 1 .708 0l3 3a.5.5 0 0 1 0 .708l-10 10a.5.5 0 0 1-.168.11l-5 2a.5.5 0 0 1-.65-.65l2-5a.5.5 0 0 1 .11-.168zM11.207 2.5 13.5 4.793 14.793 3.5 12.5 1.207zm1.586 3L10.5 3.207 4 9.707V10h.5a.5.5 0 0 1 .5.5v.5h.5a.5.5 0 0 1 .5.5v.5h.293zm-9.761 5.175-.106.106-1.528 3.821 3.821-1.528.106-.106A.5.5 0 0 1 5 12.5V12h-.5a.5.5 0 0 1-.5-.5V11h-.5a.5.5 0 0 1-.468-.325"
+                />
+              </svg>
             </button>
             <button class="btn btn-danger" @click="onRemoveClick(item)">
-              <i class="bi bi-x"></i>
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                width="16"
+                height="16"
+                fill="currentColor"
+                class="bi bi-archive"
+                viewBox="0 0 16 16"
+              >
+                <path
+                  d="M0 2a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v2a1 1 0 0 1-1 1v7.5a2.5 2.5 0 0 1-2.5 2.5h-9A2.5 2.5 0 0 1 1 12.5V5a1 1 0 0 1-1-1zm2 3v7.5A1.5 1.5 0 0 0 3.5 14h9a1.5 1.5 0 0 0 1.5-1.5V5zm13-3H1v2h14zM5 7.5a.5.5 0 0 1 .5-.5h5a.5.5 0 0 1 0 1h-5a.5.5 0 0 1-.5-.5"
+                />
+              </svg>
             </button>
           </div>
         </td>
@@ -428,11 +474,12 @@ onBeforeMount(async () => {
             <div class="w-100"></div>
             <div class="col">
               <div class="form-floating">
-                <select
-                  class="form-select"
-                  v-model="outcomeToEdit.event"
-                >
-                  <option :value="event.id" v-for="event in events" :key="event.id">
+                <select class="form-select" v-model="outcomeToEdit.event">
+                  <option
+                    :value="event.id"
+                    v-for="event in events"
+                    :key="event.id"
+                  >
                     {{ getEventName(event) }}
                   </option>
                 </select>

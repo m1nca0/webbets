@@ -63,7 +63,7 @@ const filterColumn = ref("tournamet_name");
 const filterValue = ref("");
 const filterColumns: Record<string, (event: Event) => string> = {
   id: (event) => String(event.id),
-  status: (event) => event.status ? "Завершено" : "В процессе",
+  status: (event) => (event.status ? "Завершено" : "В процессе"),
   score: (event) => `${event.score_home} : ${event.score_away}`,
   tournamet_name: (event) => event.tournamet_name || "",
   home_team_name: (event) => event.home_team_name || "",
@@ -81,19 +81,23 @@ const eventStats = ref<{
   total_events: 0,
   finished_events: 0,
   total_goals: 0,
-  average_goals: 0
+  average_goals: 0,
 });
 
 const page = ref(0);
 const pageItemsCount = ref(10);
 const pagesCount = computed(() => {
-  return Math.max(1, Math.ceil(filteredEventRows.value.length / pageItemsCount.value));
+  return Math.max(
+    1,
+    Math.ceil(filteredEventRows.value.length / pageItemsCount.value),
+  );
 });
 const loading = ref(false);
 
 const filteredEventRows = computed(() => {
   const search = filterValue.value.trim().toLowerCase();
-  const getValue: (event: Event) => string = filterColumns[filterColumn.value] ?? (() => "");
+  const getValue: (event: Event) => string =
+    filterColumns[filterColumn.value] ?? (() => "");
   return events.value.filter((event) =>
     getValue(event).toLowerCase().includes(search),
   );
@@ -127,7 +131,7 @@ async function fetchPageData() {
 }
 
 async function fetchEventStats() {
-  const r = await axios.get("/api/event/stats")
+  const r = await axios.get("/api/event/stats");
   eventStats.value = r.data;
 }
 
@@ -277,7 +281,11 @@ onBeforeMount(async () => {
 
   <div class="row g-2 mb-3">
     <div class="col-md-4">
-      <select v-model="filterColumn" class="form-select" aria-label="Столбец для фильтрации">
+      <select
+        v-model="filterColumn"
+        class="form-select"
+        aria-label="Столбец для фильтрации"
+      >
         <option value="id">ID</option>
         <option value="status">Статус</option>
         <option value="score">Счёт</option>
@@ -287,7 +295,11 @@ onBeforeMount(async () => {
       </select>
     </div>
     <div class="col-md-8">
-      <input v-model="filterValue" class="form-control" placeholder="Значение для фильтрации" />
+      <input
+        v-model="filterValue"
+        class="form-control"
+        placeholder="Значение для фильтрации"
+      />
     </div>
   </div>
 
@@ -312,17 +324,39 @@ onBeforeMount(async () => {
         <td>{{ item.home_team_name || "Не указана" }}</td>
         <td>{{ item.away_team_name || "Не указана" }}</td>
         <td style="width: 1%; white-space: nowrap">
-          <div style="display: flex; justify-content: center">
+          <div style="display: flex; justify-content: space-between; gap: 5px">
             <button
               class="btn btn-success"
               @click="onEventEditClick(item)"
               data-bs-toggle="modal"
               data-bs-target="#editEventModal"
             >
-              <i class="bi bi-pen-fill"></i>
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                width="16"
+                height="16"
+                fill="currentColor"
+                class="bi bi-pencil"
+                viewBox="0 0 16 16"
+              >
+                <path
+                  d="M12.146.146a.5.5 0 0 1 .708 0l3 3a.5.5 0 0 1 0 .708l-10 10a.5.5 0 0 1-.168.11l-5 2a.5.5 0 0 1-.65-.65l2-5a.5.5 0 0 1 .11-.168zM11.207 2.5 13.5 4.793 14.793 3.5 12.5 1.207zm1.586 3L10.5 3.207 4 9.707V10h.5a.5.5 0 0 1 .5.5v.5h.5a.5.5 0 0 1 .5.5v.5h.293zm-9.761 5.175-.106.106-1.528 3.821 3.821-1.528.106-.106A.5.5 0 0 1 5 12.5V12h-.5a.5.5 0 0 1-.5-.5V11h-.5a.5.5 0 0 1-.468-.325"
+                />
+              </svg>
             </button>
             <button class="btn btn-danger" @click="onRemoveClick(item)">
-              <i class="bi bi-x"></i>
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                width="16"
+                height="16"
+                fill="currentColor"
+                class="bi bi-archive"
+                viewBox="0 0 16 16"
+              >
+                <path
+                  d="M0 2a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v2a1 1 0 0 1-1 1v7.5a2.5 2.5 0 0 1-2.5 2.5h-9A2.5 2.5 0 0 1 1 12.5V5a1 1 0 0 1-1-1zm2 3v7.5A1.5 1.5 0 0 0 3.5 14h9a1.5 1.5 0 0 0 1.5-1.5V5zm13-3H1v2h14zM5 7.5a.5.5 0 0 1 .5-.5h5a.5.5 0 0 1 0 1h-5a.5.5 0 0 1-.5-.5"
+                />
+              </svg>
             </button>
           </div>
         </td>

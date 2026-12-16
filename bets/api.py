@@ -11,6 +11,10 @@ from django.contrib.auth import login as django_login
 from django.contrib.auth import authenticate
 from rest_framework import serializers
 from django.db.models import Avg, Count, Max, Min, Sum, F
+from django.http import HttpResponse, FileResponse
+from docxtpl import DocxTemplate
+from django.conf import settings
+from openpyxl import  Workbook
 
 from bets.models import Sport, Outcome, Bet, Event, Team, Tournamet, TournametPhoto, Profile
 
@@ -161,6 +165,65 @@ class BetViewset(
 
     def perform_create(self, serializer):
         serializer.save(user=self.request.user)
+        
+    @action(methods=['GET'], detail=False, url_path='generate-word')
+    def generate_word(self, request, *args, **kwargs):
+        path = settings.BASE_DIR / 'templates' / 'bets' / "Шаблон.docx"
+        doc = DocxTemplate(path)
+
+        bets = self.get_queryset().select_related('sum ', 'outcome', 'user')
+
+        name = "Первый шаблон"
+        context = {
+            "name": name,
+            "items": [
+                {
+                    "sum": b.sum,
+                    "username": b.user,
+                    "group": b.outcome
+                 }
+                for b in bets
+            ]
+        }
+
+        doc.render(context)
+
+        import io
+        buffer = io.BytesIO()
+        doc.save(buffer)
+        buffer.seek(0)
+
+        response =  FileResponse(
+            buffer,
+            as_attachment=True,
+            filename=f"{name}.docx"
+        )
+        return response
+
+    @action(methods=['GET'], detail=False, url_path='generate-excel')
+    def generate_excel(self, request, *args, **kwargs):
+        wb = Workbook()
+        ws = wb.active
+        bets = self.get_queryset().select_related('sum ', 'outcome', 'user')
+
+        for s in bets:
+            ws.append([
+                s.sum,
+                s.user,
+                s.outcome,
+            ])
+
+        import io
+        buffer = io.BytesIO()
+        wb.save(buffer)
+        buffer.seek(0)
+
+        response = FileResponse(
+            buffer,
+            as_attachment=True,
+            filename=f"Выгрузка.xlsx"
+        )
+        return response
 
 class EventViewset(
     mixins.CreateModelMixin,

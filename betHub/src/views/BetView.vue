@@ -66,18 +66,22 @@ const betStats = ref<{
 }>({
   total_bets: 0,
   total_sum: 0,
-  average_bet_sum: 0
+  average_bet_sum: 0,
 });
 
 const page = ref(0);
 const pageItemsCount = ref(10);
 const pagesCount = computed(() => {
-  return Math.max(1, Math.ceil(filteredBets.value.length / pageItemsCount.value));
+  return Math.max(
+    1,
+    Math.ceil(filteredBets.value.length / pageItemsCount.value),
+  );
 });
 
 const filteredBets = computed(() => {
   const search = filterValue.value.trim().toLowerCase();
-  const getValue: (bet: Bet) => string = filterColumns[filterColumn.value] ?? (() => "");
+  const getValue: (bet: Bet) => string =
+    filterColumns[filterColumn.value] ?? (() => "");
   return bets.value.filter((bet) =>
     getValue(bet).toLowerCase().includes(search),
   );
@@ -106,7 +110,7 @@ async function fetchPageData() {
 }
 
 async function fetchBetStats() {
-  const r = await axios.get("/api/bets/stats")
+  const r = await axios.get("/api/bets/stats");
   betStats.value = r.data;
 }
 
@@ -169,7 +173,10 @@ onBeforeMount(async () => {
       </div>
     </div>
   </div>
-  <form @submit.prevent.stop="onBetsToAdd" style="margin-bottom: 15px; margin-top: 15px;">
+  <form
+    @submit.prevent.stop="onBetsToAdd"
+    style="margin-bottom: 15px; margin-top: 15px"
+  >
     <div class="row">
       <div class="col">
         <div class="form-floating">
@@ -200,14 +207,20 @@ onBeforeMount(async () => {
         </div>
       </div>
       <div class="col-auto">
-        <button class="btn btn-primary" :disabled="!isAuthenticated">Добавить</button>
+        <button class="btn btn-primary" :disabled="!isAuthenticated">
+          Добавить
+        </button>
       </div>
     </div>
   </form>
 
   <div class="row g-2 mb-3">
     <div class="col-md-4">
-      <select v-model="filterColumn" class="form-select" aria-label="Столбец для фильтрации">
+      <select
+        v-model="filterColumn"
+        class="form-select"
+        aria-label="Столбец для фильтрации"
+      >
         <option value="id">ID</option>
         <option value="sum">Сумма</option>
         <option value="outcome_name">Исход</option>
@@ -215,11 +228,32 @@ onBeforeMount(async () => {
       </select>
     </div>
     <div class="col-md-8">
-      <input v-model="filterValue" class="form-control" placeholder="Значение для фильтрации" />
+      <input
+        v-model="filterValue"
+        class="form-control"
+        placeholder="Значение для фильтрации"
+      />
     </div>
   </div>
 
-  <table class="table" style="width: 100%;">
+  <div style="display: flex; justify-content: flex-end">
+    <div class="btn-group" role="group">
+      <a
+        type="button"
+        class="btn btn-outline-primary"
+        href="api/bets/generate-word/`"
+        >Word</a
+      >
+      <a
+        type="button"
+        class="btn btn-outline-success"
+        href="api/bets/generate-excel/`"
+        >Excel</a
+      >
+    </div>
+  </div>
+
+  <table class="table" style="width: 100%">
     <thead>
       <tr>
         <th scope="col">#</th>
@@ -235,8 +269,8 @@ onBeforeMount(async () => {
         <td>{{ item.sum }}</td>
         <td>{{ item.outcome_name || "Не указан" }}</td>
         <td>{{ item.user_name || "Не указан" }}</td>
-        <td style="width: 1%; white-space: nowrap;">
-          <div style="display: flex; justify-content: center;">
+        <td style="width: 1%; white-space: nowrap">
+          <div style="display: flex; justify-content: space-between; gap: 5px">
             <button
               class="btn btn-success"
               :disabled="!isAuthenticated"
@@ -244,10 +278,36 @@ onBeforeMount(async () => {
               data-bs-toggle="modal"
               data-bs-target="#editBetModal"
             >
-              <i class="bi bi-pen-fill"></i>
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                width="16"
+                height="16"
+                fill="currentColor"
+                class="bi bi-pencil"
+                viewBox="0 0 16 16"
+              >
+                <path
+                  d="M12.146.146a.5.5 0 0 1 .708 0l3 3a.5.5 0 0 1 0 .708l-10 10a.5.5 0 0 1-.168.11l-5 2a.5.5 0 0 1-.65-.65l2-5a.5.5 0 0 1 .11-.168zM11.207 2.5 13.5 4.793 14.793 3.5 12.5 1.207zm1.586 3L10.5 3.207 4 9.707V10h.5a.5.5 0 0 1 .5.5v.5h.5a.5.5 0 0 1 .5.5v.5h.293zm-9.761 5.175-.106.106-1.528 3.821 3.821-1.528.106-.106A.5.5 0 0 1 5 12.5V12h-.5a.5.5 0 0 1-.5-.5V11h-.5a.5.5 0 0 1-.468-.325"
+                />
+              </svg>
             </button>
-            <button class="btn btn-danger" :disabled="!isAuthenticated" @click="onRemoveClick(item)">
-              <i class="bi bi-x"></i>
+            <button
+              class="btn btn-danger"
+              :disabled="!isAuthenticated"
+              @click="onRemoveClick(item)"
+            >
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                width="16"
+                height="16"
+                fill="currentColor"
+                class="bi bi-archive"
+                viewBox="0 0 16 16"
+              >
+                <path
+                  d="M0 2a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v2a1 1 0 0 1-1 1v7.5a2.5 2.5 0 0 1-2.5 2.5h-9A2.5 2.5 0 0 1 1 12.5V5a1 1 0 0 1-1-1zm2 3v7.5A1.5 1.5 0 0 0 3.5 14h9a1.5 1.5 0 0 0 1.5-1.5V5zm13-3H1v2h14zM5 7.5a.5.5 0 0 1 .5-.5h5a.5.5 0 0 1 0 1h-5a.5.5 0 0 1-.5-.5"
+                />
+              </svg>
             </button>
           </div>
         </td>
