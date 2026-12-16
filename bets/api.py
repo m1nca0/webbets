@@ -171,16 +171,16 @@ class BetViewset(
         path = settings.BASE_DIR / 'templates' / 'bets' / "Шаблон.docx"
         doc = DocxTemplate(path)
 
-        bets = self.get_queryset().select_related('sum ', 'outcome', 'user')
+        bets = self.get_queryset()
 
         name = "Первый шаблон"
         context = {
-            "name": name,
+            "item": {"username": request.user.username},
             "items": [
                 {
                     "sum": b.sum,
                     "username": b.user,
-                    "group": b.outcome
+                    "outcome": b.outcome
                  }
                 for b in bets
             ]
@@ -197,31 +197,6 @@ class BetViewset(
             buffer,
             as_attachment=True,
             filename=f"{name}.docx"
-        )
-        return response
-
-    @action(methods=['GET'], detail=False, url_path='generate-excel')
-    def generate_excel(self, request, *args, **kwargs):
-        wb = Workbook()
-        ws = wb.active
-        bets = self.get_queryset().select_related('sum ', 'outcome', 'user')
-
-        for s in bets:
-            ws.append([
-                s.sum,
-                s.user,
-                s.outcome,
-            ])
-
-        import io
-        buffer = io.BytesIO()
-        wb.save(buffer)
-        buffer.seek(0)
-
-        response = FileResponse(
-            buffer,
-            as_attachment=True,
-            filename=f"Выгрузка.xlsx"
         )
         return response
 

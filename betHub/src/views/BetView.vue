@@ -241,14 +241,8 @@ onBeforeMount(async () => {
       <a
         type="button"
         class="btn btn-outline-primary"
-        href="api/bets/generate-word/`"
+        href="/api/bets/generate-word/"
         >Word</a
-      >
-      <a
-        type="button"
-        class="btn btn-outline-success"
-        href="api/bets/generate-excel/`"
-        >Excel</a
       >
     </div>
   </div>
