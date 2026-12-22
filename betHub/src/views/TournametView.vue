@@ -417,8 +417,9 @@ onBeforeUnmount(() => {
               >
                 <img
                   :src="photo.picture"
-                  class="d-block mx"
+                  class="d-block mx-auto"
                   :alt="`Фотография ${index + 1} турнира ${item.name}`"
+                  
                   @click.stop
                 />
               </div>
@@ -551,6 +552,9 @@ onBeforeUnmount(() => {
 }
 
 .tournamet-carousel .carousel-item img {
+  position: absolute;
+  inset: 0;
+  margin: auto;
   max-width: 100vw;
   max-height: 100vh;
   object-fit: contain;

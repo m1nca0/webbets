@@ -238,7 +238,6 @@ onBeforeMount(async () => {
             class="btn p-0 border-0"
             data-bs-toggle="modal"
             :data-bs-target="`#teamPictureModal-${item.id}`"
-            :aria-label="`Открыть изображение команды ${item.name}`"
           >
             <img :src="item.picture" style="max-height: 60px" alt="" />
           </button>

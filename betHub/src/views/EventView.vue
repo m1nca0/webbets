@@ -2,6 +2,11 @@
 import { onBeforeMount, ref, computed, watch } from "vue";
 import axios from "axios";
 import Cookies from "js-cookie";
+import { storeToRefs } from "pinia";
+import useProfileStore from "@/stores/profileStore";
+
+const profileStore = useProfileStore();
+const { isSuperuser } = storeToRefs(profileStore);
 
 interface Event {
   id: number;
@@ -168,7 +173,7 @@ onBeforeMount(async () => {
 </script>
 
 <template>
-  <div class="row">
+  <div class="row" style="margin-bottom: 15px">
     <div class="col">
       <div class="card">
         <p class="card-header">Всего событий</p>
@@ -203,6 +208,7 @@ onBeforeMount(async () => {
     </div>
   </div>
   <form
+    v-if="isSuperuser"
     @submit.prevent.stop="onEventsToAdd"
     style="margin-bottom: 15px; margin-top: 15px"
   >
@@ -312,7 +318,7 @@ onBeforeMount(async () => {
         <th scope="col">Турнир</th>
         <th scope="col">Команда дома</th>
         <th scope="col">Команда в гостях</th>
-        <th scope="col">Действия</th>
+        <th v-if="isSuperuser" scope="col">Действия</th>
       </tr>
     </thead>
     <tbody>
@@ -323,7 +329,7 @@ onBeforeMount(async () => {
         <td>{{ item.tournamet_name || "Не указан" }}</td>
         <td>{{ item.home_team_name || "Не указана" }}</td>
         <td>{{ item.away_team_name || "Не указана" }}</td>
-        <td style="width: 1%; white-space: nowrap">
+        <td v-if="isSuperuser" style="width: 1%; white-space: nowrap">
           <div style="display: flex; justify-content: space-between; gap: 5px">
             <button
               class="btn btn-success"

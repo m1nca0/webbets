@@ -1,4 +1,5 @@
 import { createRouter, createWebHistory } from 'vue-router'
+import useProfileStore from '@/stores/profileStore'
 import SportsView from '@/views/SportsView.vue'
 import OutcomeView from '@/views/OutcomeView.vue'
 import BetView from '@/views/BetView.vue'
@@ -18,7 +19,8 @@ const router = createRouter({
     {
       path: '/',
       name: 'MainPage',
-      component: MainPage
+      component: MainPage,
+      meta: { adminOnly: true }
     },
     {
       path: '/login',
@@ -28,7 +30,7 @@ const router = createRouter({
     {
       path: '/outcome',
       name: 'OutcomeView',
-      component: OutcomeView
+      component: OutcomeView,
     },
     {
       path: '/bet',
@@ -38,22 +40,25 @@ const router = createRouter({
     {
       path: '/event',
       name: 'EventView',
-      component: EventView
+      component: EventView,
     },
     {
       path: '/team',
       name: 'TeamView',
-      component: TeamView
+      component: TeamView,
+      meta: { adminOnly: true }
     },
     {
       path: '/tournamet',
       name: 'TournametView',
-      component: TournametView
+      component: TournametView,
+      meta: { adminOnly: true }
     },
     {
       path: '/sport',
       name: 'SportsView',
-      component: SportsView
+      component: SportsView,
+      meta: { adminOnly: true }
     },
     {
       path: '/totp',
@@ -61,6 +66,25 @@ const router = createRouter({
       component: TOTPPage
     }
   ]
+})
+
+router.beforeEach(async (to) => {
+  const profileStore = useProfileStore()
+  await profileStore.fetchMe()
+
+  if (to.name === 'LoginPage') {
+    return profileStore.isAuthenticated ? { name: 'BetView' } : true
+  }
+
+  if (!profileStore.isAuthenticated) {
+    return { name: 'LoginPage' }
+  }
+
+  if (to.meta.adminOnly && !profileStore.isSuperuser) {
+    return { name: 'BetView' }
+  }
+
+  return true
 })
 
 export default router

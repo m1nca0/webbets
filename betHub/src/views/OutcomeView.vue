@@ -2,10 +2,15 @@
 import { onBeforeMount, ref, computed, watch } from "vue";
 import axios from "axios";
 import Cookies from "js-cookie";
+import { storeToRefs } from "pinia";
+import useProfileStore from "@/stores/profileStore";
 
 onBeforeMount(() => {
   axios.defaults.headers.common["X-CSRFToken"] = Cookies.get("csrftoken");
 });
+
+const profileStore = useProfileStore();
+const { isSuperuser } = storeToRefs(profileStore);
 
 interface Outcome {
   id: number;
@@ -34,9 +39,9 @@ const outcomeToAdd = ref<{
   event: number;
 }>({
   type: "",
-  coef: 0,
+  coef: 1,
   result: null,
-  status: false,
+  status: true,
   event: 0,
 });
 const outcomeToEdit = ref<{
@@ -49,9 +54,9 @@ const outcomeToEdit = ref<{
 }>({
   id: 0,
   type: "",
-  coef: 0,
+  coef: 1,
   result: null,
-  status: false,
+  status: true,
   event: 0,
 });
 const outcomes = ref<Outcome[]>([]);
@@ -184,7 +189,7 @@ onBeforeMount(async () => {
 </script>
 
 <template>
-  <div class="row">
+  <div class="row" style="margin-bottom: 15px;">
     <div class="col">
       <div class="card">
         <p class="card-header">Всего исходов</p>
@@ -235,6 +240,7 @@ onBeforeMount(async () => {
     </div>
   </div>
   <form
+    v-if="isSuperuser"
     @submit.prevent.stop="onOutcomesToAdd"
     style="margin-bottom: 15px; margin-top: 15px"
   >
@@ -331,7 +337,7 @@ onBeforeMount(async () => {
         <th scope="col">Результат</th>
         <th scope="col">Статус</th>
         <th scope="col">Событие</th>
-        <th scope="col">Действия</th>
+        <th v-if="isSuperuser" scope="col">Действия</th>
       </tr>
     </thead>
     <tbody>
@@ -342,7 +348,7 @@ onBeforeMount(async () => {
         <td>{{ getResultLabel(item.result) }}</td>
         <td>{{ item.status ? "Активен" : "Неактивен" }}</td>
         <td>{{ item.event_name || "Не указано" }}</td>
-        <td style="width: 1%; white-space: nowrap">
+        <td v-if="isSuperuser" style="width: 1%; white-space: nowrap">
           <div style="display: flex; justify-content: space-between; gap: 5px">
             <button
               class="btn btn-success"

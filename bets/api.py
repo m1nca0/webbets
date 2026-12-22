@@ -10,7 +10,9 @@ from django.contrib.auth import logout as django_logout
 from django.contrib.auth import login as django_login
 from django.contrib.auth import authenticate
 from rest_framework import serializers
+from rest_framework.exceptions import ValidationError
 from django.db.models import Avg, Count, Max, Min, Sum, F
+from django.db import transaction
 from django.http import HttpResponse, FileResponse
 from docxtpl import DocxTemplate
 from django.conf import settings
@@ -117,10 +119,28 @@ class OutcomeViewset(
         serializer = self.StatsSerializer(instance=stats)
         return Response(serializer.data)
 
+    def perform_update(self, serializer):
+        with transaction.atomic():
+            outcome = Outcome.objects.select_for_update().get(
+                pk=serializer.instance.pk
+            )
+            new_result = serializer.validated_data.get("result", outcome.result)
+            if outcome.result is not None and new_result != outcome.result:
+                raise ValidationError("Нельзя изменить уже рассчитанный результат.")
+
+            previous_result = outcome.result
+            serializer.instance = outcome
+            serializer.save()
+            if previous_result is None and outcome.result is not None:
+                outcome.settle_bets()
+
+    def perform_destroy(self, instance):
+        if Bet.objects.filter(outcome=instance).exists():
+            raise ValidationError("Нельзя удалить исход, на который уже сделаны ставки.")
+        instance.delete()
+
 class BetViewset(
     mixins.CreateModelMixin,
-    mixins.UpdateModelMixin,
-    mixins.DestroyModelMixin,
     mixins.RetrieveModelMixin,
     mixins.ListModelMixin,
     GenericViewSet):
@@ -164,7 +184,27 @@ class BetViewset(
         return queryset.filter(user=user)
 
     def perform_create(self, serializer):
-        serializer.save(user=self.request.user)
+        with transaction.atomic():
+            outcome = Outcome.objects.select_for_update().get(
+                pk=serializer.validated_data["outcome"].pk
+            )
+            profile, _ = Profile.objects.get_or_create(user=self.request.user)
+            profile = Profile.objects.select_for_update().get(pk=profile.pk)
+            amount = serializer.validated_data["sum"]
+
+            if not outcome.status or outcome.result is not None or outcome.coef <= 0:
+                raise ValidationError("Исход недоступен для ставок.")
+            if amount > profile.balance:
+                raise ValidationError("Недостаточно средств.")
+
+            profile.balance -= amount
+            profile.save(update_fields=["balance"])
+            serializer.save(
+                user=self.request.user,
+                outcome=outcome,
+                coef=outcome.coef,
+                status=Bet.Status.PENDING,
+            )
         
     @action(methods=['GET'], detail=False, url_path='generate-word')
     def generate_word(self, request, *args, **kwargs):
@@ -173,14 +213,17 @@ class BetViewset(
 
         bets = self.get_queryset()
 
-        name = "Первый шаблон"
+        name = "отчет_ставок_" + time.strftime("%Y%m%d_%H%M%S")
         context = {
             "item": {"username": request.user.username},
             "items": [
                 {
                     "sum": b.sum,
-                    "username": b.user,
-                    "outcome": b.outcome
+                    "coef": b.coef,
+                    "sumcoef": b.coef * b.sum,
+                    "outcome": b.outcome,
+                    "status": b.status,
+                    "username": b.user
                  }
                 for b in bets
             ]
@@ -315,7 +358,7 @@ class ProfileViewSet(GenericViewSet):
     @action(
         detail=False,
         url_path="refresh-totp",
-        methods=["POST"],
+        methods=["POST"], 
         permission_classes=[IsAuthenticated],
     )
     def refresh_totp(self, request, *args, **kwargs):
@@ -349,7 +392,7 @@ class ProfileViewSet(GenericViewSet):
 
         if k.verify(serializer.validated_data['key']):
             request.session["totp_activated"] = True
-            request.session["totp_timeout"] = time.time() + 30
+            request.session["totp_timeout"] = time.time() + 300
             return Response({'status': 'ok'})
 
         request.session["totp_activated"] = False
@@ -376,7 +419,11 @@ class ProfileViewSet(GenericViewSet):
     @action(detail=False, url_path="me", methods=['GET'])
     def get_me(self, request, *args, **kwargs):
         data = {
-            'is_authenticated': self.request.user.is_authenticated
+            'is_authenticated': self.request.user.is_authenticated,
+            'is_superuser': bool(
+                self.request.user.is_authenticated
+                and self.request.user.is_superuser
+            ),
         }
 
         if self.request.user.is_authenticated:
@@ -384,6 +431,7 @@ class ProfileViewSet(GenericViewSet):
                 "username": self.request.user.username,
                 "id": self.request.user.id,
                 "role": self.request.user.profile.role,
+                "balance": self.request.user.profile.balance,
             })
 
         return Response(data=data)

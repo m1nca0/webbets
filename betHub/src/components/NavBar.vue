@@ -4,19 +4,19 @@ import { storeToRefs } from "pinia";
 import { useRouter } from "vue-router";
 
 const profileStore = useProfileStore();
-const { isAuthenticated, userName } = storeToRefs(profileStore);
+const { isAuthenticated, isSuperuser, userName } = storeToRefs(profileStore);
 
 const router = useRouter();
 
 async function onLogoutButtonClick() {
-  profileStore.logout();
-  router.push("/login");
+  await profileStore.logout();
+  await router.push("/login");
 }
 </script>
 
 <template>
   <nav class="navbar navbar-expand-lg navbar-light bg-light">
-    <a class="navbar-brand" href="/">BetHub</a>
+    <router-link class="navbar-brand" to="/bet">BetHub</router-link>
     <button
       class="navbar-toggler"
       type="button"
@@ -36,7 +36,7 @@ async function onLogoutButtonClick() {
         <li class="nav-item active">
           <router-link class="nav-link" to="/bet">Ставки</router-link>
         </li>
-        <li class="nav-item">
+        <li v-if="isSuperuser" class="nav-item">
           <router-link class="nav-link" to="/sport">Виды спорта</router-link>
         </li>
         <li class="nav-item">
@@ -45,10 +45,10 @@ async function onLogoutButtonClick() {
         <li class="nav-item">
           <router-link class="nav-link" to="/event">События</router-link>
         </li>
-        <li class="nav-item">
+        <li v-if="isSuperuser" class="nav-item">
           <router-link class="nav-link" to="/team">Команды</router-link>
         </li>
-        <li class="nav-item">
+        <li v-if="isSuperuser" class="nav-item">
           <router-link class="nav-link" to="/tournamet">Турниры</router-link>
         </li>
         <li class="nav-item">

@@ -1,8 +1,12 @@
+from decimal import Decimal, ROUND_HALF_UP
+
 from django.db import models
+from django.db import transaction
 from django.conf import settings
 from django.dispatch import receiver
 from django.db.models.signals import post_save
 from django.contrib.auth.models import User
+
 
 class Profile(models.Model):
     class Role(models.IntegerChoices):
@@ -13,6 +17,7 @@ class Profile(models.Model):
     user = models.OneToOneField("auth.User", on_delete=models.CASCADE, null=True, blank=True)
     role = models.IntegerField("Роль", choices=Role.choices, default=Role.undefined)
     totp_key = models.TextField("TOTP ключа", null=True, blank=True)
+    balance = models.DecimalField(max_digits=12, decimal_places=2, default=1000)
 
     def __str__(self):
         return self.user.username if self.user else f"Profile {self.id}"
@@ -24,20 +29,55 @@ class Profile(models.Model):
 
 class Outcome(models.Model):
     type = models.TextField()
-    coef = models.FloatField(default=0)
+    coef = models.FloatField(default=1)
     result = models.BooleanField(null=True, blank=True)
-    status = models.BooleanField()
+    status = models.BooleanField(default=True)
     event = models.ForeignKey("Event", on_delete=models.CASCADE, null = True)
 
     class Meta:
         verbose_name = "Исход"
         verbose_name_plural = "Исходы"
 
+    def settle_bets(self):
+        if self.result is None:
+            return
+
+        with transaction.atomic():
+            bets = Bet.objects.select_for_update().filter(
+                outcome=self,
+                status=Bet.Status.PENDING,
+            )
+            for bet in bets:
+                bet.status = Bet.Status.WON if self.result else Bet.Status.LOST
+                bet.save(update_fields=["status"])
+
+                if self.result and bet.user_id:
+                    profile = Profile.objects.select_for_update().get(
+                        user_id=bet.user_id
+                    )
+                    payout = (bet.sum * bet.coef).quantize(
+                        Decimal("0.01"),
+                        rounding=ROUND_HALF_UP,
+                    )
+                    profile.balance += payout
+                    profile.save(update_fields=["balance"])
+
     def __str__(self) -> str:
         return self.type + " " + str(self.result) + " " + str(self.status) + " " + self.event.tournamet.name
 
 class Bet(models.Model):
-    sum = models.FloatField()
+    class Status(models.TextChoices):
+        PENDING = "pending", "В ожидании"
+        WON = "won", "Выиграла"
+        LOST = "lost", "Проиграла"
+
+    sum = models.DecimalField(max_digits=12, decimal_places=2)
+    coef = models.DecimalField(max_digits=7, decimal_places=2, default=0)
+    status = models.CharField(
+        max_length=10,
+        choices=Status.choices,
+        default=Status.PENDING,
+    )
     outcome = models.ForeignKey("Outcome", on_delete=models.CASCADE, null=True)
     user = models.ForeignKey(
         settings.AUTH_USER_MODEL,

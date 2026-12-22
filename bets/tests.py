@@ -1,5 +1,6 @@
 import tempfile
 import time
+from decimal import Decimal
 
 from django.test import TestCase
 from django.core.files.uploadedfile import SimpleUploadedFile
@@ -46,6 +47,27 @@ class ProfileLoginTestCase(TestCase):
 
         self.assertEqual(response.status_code, 403)
         self.assertFalse(response.json()["success"])
+
+
+class ProfileAccessFlagsTestCase(TestCase):
+    def test_me_reports_superuser_access_for_route_guard(self):
+        user = User.objects.create_user(username="regular-user", password="password")
+        self.client.force_login(user)
+        response = self.client.get("/api/profile/me/")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(response.json()["is_superuser"])
+
+        administrator = User.objects.create_superuser(
+            username="route-admin",
+            email="route-admin@example.com",
+            password="password",
+        )
+        self.client.force_login(administrator)
+        response = self.client.get("/api/profile/me/")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(response.json()["is_superuser"])
 
 
 class BetCreationTestCase(TestCase):
@@ -149,6 +171,86 @@ class BetCreationTestCase(TestCase):
         )
 
         self.assertEqual(response.status_code, 403)
+
+
+class BetBalanceTestCase(TestCase):
+    def setUp(self):
+        self.user = User.objects.create_user(username="balance-user", password="password")
+        self.client.force_login(self.user)
+        activate_totp_session(self.client)
+        self.outcome = baker.make(Outcome, coef=2.5, result=None, status=True)
+
+    def place_bet(self, amount="25.00"):
+        return self.client.post(
+            "/api/bets/",
+            {"sum": amount, "outcome": self.outcome.id},
+            format="json",
+        )
+
+    def test_placing_bet_debits_balance_and_stores_odds(self):
+        response = self.place_bet()
+
+        self.assertEqual(response.status_code, 201, response.content)
+        self.user.profile.refresh_from_db()
+        self.assertEqual(self.user.profile.balance, Decimal("975.00"))
+
+        bet = Bet.objects.get(pk=response.json()["id"])
+        self.assertEqual(bet.coef, Decimal("2.50"))
+        self.assertEqual(bet.status, Bet.Status.PENDING)
+
+    def test_bet_is_rejected_when_balance_is_insufficient(self):
+        self.user.profile.balance = Decimal("10.00")
+        self.user.profile.save(update_fields=["balance"])
+
+        response = self.place_bet()
+
+        self.assertEqual(response.status_code, 400)
+        self.assertFalse(Bet.objects.exists())
+        self.user.profile.refresh_from_db()
+        self.assertEqual(self.user.profile.balance, Decimal("10.00"))
+
+    def test_winning_bet_pays_once_using_stored_odds(self):
+        response = self.place_bet()
+        bet = Bet.objects.get(pk=response.json()["id"])
+        self.outcome.coef = 3.0
+        self.outcome.save(update_fields=["coef"])
+
+        response = self.client.patch(
+            f"/api/outcome/{self.outcome.id}/",
+            {"result": True},
+            content_type="application/json",
+        )
+
+        self.assertEqual(response.status_code, 200, response.content)
+        self.user.profile.refresh_from_db()
+        bet.refresh_from_db()
+        self.assertEqual(self.user.profile.balance, Decimal("1037.50"))
+        self.assertEqual(bet.status, Bet.Status.WON)
+
+        self.client.patch(
+            f"/api/outcome/{self.outcome.id}/",
+            {"result": True},
+            content_type="application/json",
+        )
+        self.user.profile.refresh_from_db()
+        self.assertEqual(self.user.profile.balance, Decimal("1037.50"))
+
+    def test_losing_bet_is_not_paid_out(self):
+        self.place_bet()
+
+        response = self.client.patch(
+            f"/api/outcome/{self.outcome.id}/",
+            {"result": False},
+            content_type="application/json",
+        )
+
+        self.assertEqual(response.status_code, 200, response.content)
+        self.user.profile.refresh_from_db()
+        self.assertEqual(self.user.profile.balance, Decimal("975.00"))
+        self.assertEqual(
+            Bet.objects.get(outcome=self.outcome).status,
+            Bet.Status.LOST,
+        )
 
 
 class BetVisibilityTestCase(TestCase):
@@ -284,8 +386,8 @@ class BetsViewTestCase(TestCase):
         r = self.client.get('/api/bets/')
         data = r.json()
         print(data)
-        assert 'coef' not in data[0]
-        assert bet.sum == data[0]['sum']
+        assert 'coef' in data[0]
+        assert Decimal(data[0]['sum']) == bet.sum
         assert bet.outcome.id == data[0]['outcome']
         assert bet.user.id == data[0]['user']
         assert bet.id == data[0]['id']
@@ -420,8 +522,8 @@ class BetsViewTestCase(TestCase):
         r = self.client.get('/api/bets/')
         data = r.json()
         print(data)
-        assert 'coef' not in data[0]
-        assert bet.sum == data[0]['sum']
+        assert 'coef' in data[0]
+        assert Decimal(data[0]['sum']) == bet.sum
         assert bet.outcome.id == data[0]['outcome']
         assert bet.user.id == data[0]['user']
         assert bet.id == data[0]['id']
@@ -446,27 +548,24 @@ class BetsViewTestCase(TestCase):
         assert outcome.id == data[0]['id']
         assert len(data) == 1
 
-    def test_outcome_result_supports_yes_no_and_unset(self):
+    def test_outcome_result_cannot_be_changed_after_settlement(self):
         outcome = baker.make(Outcome, result=True)
 
-        for result in (True, False, None):
-            response = self.client.put(
-                f"/api/outcome/{outcome.id}/",
-                {
-                    "type": outcome.type,
-                    "coef": outcome.coef,
-                    "result": result,
-                    "status": outcome.status,
-                    "event": outcome.event_id,
-                },
-                content_type="application/json",
-            )
+        response = self.client.put(
+            f"/api/outcome/{outcome.id}/",
+            {
+                "type": outcome.type,
+                "coef": outcome.coef,
+                "result": False,
+                "status": outcome.status,
+                "event": outcome.event_id,
+            },
+            content_type="application/json",
+        )
 
-            self.assertEqual(response.status_code, 200)
-            self.assertIs(response.json()["result"], result)
-
+        self.assertEqual(response.status_code, 400)
         outcome.refresh_from_db()
-        self.assertIsNone(outcome.result)
+        self.assertIs(outcome.result, True)
 
     def test_create_list_sports(self):
         sport = baker.make(Sport)
@@ -630,11 +729,12 @@ class BetsViewTestCase(TestCase):
         data = r.json()
         assert len(data) == 10
         bet_id_to_delete = bets[3].id
-        self.client.delete(f'/api/bets/{bet_id_to_delete}/')
+        response = self.client.delete(f'/api/bets/{bet_id_to_delete}/')
+        assert response.status_code == 405
         r = self.client.get("/api/bets/")
         data = r.json()
-        assert len(data) == 9
-        assert bet_id_to_delete not in [i['id'] for i in data]
+        assert len(data) == 10
+        assert bet_id_to_delete in [i['id'] for i in data]
 
     def test_update_sport(self):
         sports = baker.make("bets.Sport", 10)
@@ -768,7 +868,7 @@ class BetsViewTestCase(TestCase):
 
         r = self.client.get(f"/api/bets/{bet.id}/")
         data = r.json()
-        assert 'coef' not in data
+        assert 'coef' in data
 
         self.client.force_login(user)
         activate_totp_session(self.client)
@@ -778,14 +878,14 @@ class BetsViewTestCase(TestCase):
             "user": bet.user.id
         }, content_type="application/json")
 
-        assert r.status_code == 200
+        assert r.status_code == 405
 
         r = self.client.get(f"/api/bets/{bet.id}/")
         data = r.json()
-        assert 'coef' not in data
+        assert 'coef' in data
 
         bet.refresh_from_db()
-        assert data["sum"] == bet.sum
+        assert Decimal(data["sum"]) == bet.sum
 
     def test_update_tournamet(self):
         sport = baker.make(Sport)

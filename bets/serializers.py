@@ -55,9 +55,25 @@ class BetSerializer(serializers.ModelSerializer):
             fields['user'].read_only = True
         return fields
 
+    def validate_sum(self, value):
+        if value <= 0:
+            raise serializers.ValidationError("Сумма ставки должна быть больше нуля.")
+        return value
+
+    def validate_outcome(self, outcome):
+        if not outcome.status or outcome.result is not None:
+            raise serializers.ValidationError("Этот исход сейчас недоступен для ставок.")
+        if outcome.coef <= 0:
+            raise serializers.ValidationError("Коэффициент исхода должен быть больше нуля.")
+        return outcome
+
     class Meta:
         model = Bet
-        fields = ['id', 'sum', 'outcome', 'outcome_name', 'user', 'user_name']
+        fields = [
+            'id', 'sum', 'outcome', 'outcome_name', 'user', 'user_name',
+            'coef', 'status',
+        ]
+        read_only_fields = ['coef', 'status']
 
     def get_outcome_name(self, obj):
         outcome = obj.outcome
