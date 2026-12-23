@@ -89,7 +89,6 @@ const pagesCount = computed(() => {
     Math.ceil(filteredEventRows.value.length / pageItemsCount.value),
   );
 });
-const loading = ref(false);
 
 function getEventFilterValue(event: Event): string {
   switch (filterColumn.value) {

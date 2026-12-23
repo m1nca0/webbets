@@ -4,9 +4,6 @@ import axios from "axios";
 import Cookies from "js-cookie";
 import { storeToRefs } from "pinia";
 import useProfileStore from "@/stores/profileStore";
-onBeforeMount(() => {
-  axios.defaults.headers.common["X-CSRFToken"] = Cookies.get("csrftoken");
-});
 
 const profileStore = useProfileStore();
 const { isSuperuser, isAuthenticated, balance } = storeToRefs(profileStore);
@@ -145,6 +142,7 @@ async function onBetsToAdd() {
 
 
 onBeforeMount(async () => {
+  axios.defaults.headers.common["X-CSRFToken"] = Cookies.get("csrftoken");
   await fetchPageData();
   await fetchOutcomes();
   await fetchBetStats();
