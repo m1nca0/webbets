@@ -3,10 +3,6 @@ import { onBeforeMount, ref, computed, watch } from "vue";
 import axios from "axios";
 import Cookies from "js-cookie";
 
-onBeforeMount(() => {
-  axios.defaults.headers.common["X-CSRFToken"] = Cookies.get("csrftoken");
-});
-
 interface Team {
   id: number;
   name: string;
@@ -171,6 +167,7 @@ function teamEditPictureChange() {
 }
 
 onBeforeMount(async () => {
+  axios.defaults.headers.common["X-CSRFToken"] = Cookies.get("csrftoken");
   await fetchPageData();
   await fetchTeamStats();
 });

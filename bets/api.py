@@ -11,12 +11,11 @@ from django.contrib.auth import login as django_login
 from django.contrib.auth import authenticate
 from rest_framework import serializers
 from rest_framework.exceptions import ValidationError
-from django.db.models import Avg, Count, Max, Min, Sum, F
+from django.db.models import Avg, Count, Sum, F
 from django.db import transaction
-from django.http import HttpResponse, FileResponse
+from django.http import FileResponse
 from docxtpl import DocxTemplate
 from django.conf import settings
-from openpyxl import  Workbook
 
 from bets.models import Sport, Outcome, Bet, Event, Team, Tournamet, TournametPhoto, Profile
 
@@ -121,9 +120,7 @@ class OutcomeViewset(
 
     def perform_create(self, serializer):
         with transaction.atomic():
-            event = Event.objects.get(
-                pk=serializer.validated_data["event"].pk
-            )
+            event = Event.objects.get(pk=serializer.validated_data["event"].pk)
             if event.status:
                 raise ValidationError({
                     "event": "Нельзя создавать исход для завершённого события."
@@ -132,9 +129,7 @@ class OutcomeViewset(
 
     def perform_update(self, serializer):
         with transaction.atomic():
-            outcome = Outcome.objects.get(
-                pk=serializer.instance.pk
-            )
+            outcome = Outcome.objects.get(pk=serializer.instance.pk)
             new_result = serializer.validated_data.get("result", outcome.result)
             if outcome.result is not None and new_result != outcome.result:
                 raise ValidationError("Нельзя изменить уже рассчитанный результат.")
@@ -196,11 +191,8 @@ class BetViewset(
 
     def perform_create(self, serializer):
         with transaction.atomic():
-            outcome = Outcome.objects.get(
-                pk=serializer.validated_data["outcome"].pk
-            )
-            profile, _ = Profile.objects.get_or_create(user=self.request.user)
-            profile = Profile.objects.get(pk=profile.pk)
+            outcome = Outcome.objects.get(pk=serializer.validated_data["outcome"].pk)
+            profile = self.request.user.profile
             amount = serializer.validated_data["sum"]
 
             if amount > profile.balance:
@@ -272,12 +264,11 @@ class EventViewset(
     @action(detail=False, methods=["GET"], url_path="stats")
     def get_stats(self, request, *args, **kwargs):
         total = Event.objects.count()
-        finished = Event.objects.filter(score_home__gt=0) | Event.objects.filter(score_away__gt=0)
-        finished = finished.distinct().count()
-        goals_agg = Event.objects.aggregate(
+        finished = Event.objects.filter(status=True).count()
+        all_goals = Event.objects.aggregate(
             total=Sum(F("score_home") + F("score_away"))
         )
-        total_goals = goals_agg["total"] or 0
+        total_goals = all_goals["total"] or 0
         average_goals = round(total_goals / total, 2) if total > 0 else 0.0
 
         stats = {
@@ -379,7 +370,7 @@ class ProfileViewSet(GenericViewSet):
 
         k = pyotp.totp.TOTP(self.request.user.profile.totp_key)
 
-        url  = k.provisioning_uri(name=self.request.user.username, issuer_name="Система отмечания")
+        url  = k.provisioning_uri(name=self.request.user.username, issuer_name="ставки")
         return Response({
             "url": url
         })
@@ -468,15 +459,3 @@ class ProfileViewSet(GenericViewSet):
         return Response({
             'success': success
         }, status=status_code)
-
-    @action(detail=False, url_path="register", methods=['POST'])
-    def register(self, *args, **kwargs):
-        username = self.request.data['username']
-        password = self.request.data['password']
-        User.objects.create_user(
-        )
-        pass
-
-    @action(detail=False, url_path="activate_user", methods=['POST'])
-    def activate_user(self, *args, **kwargs):
-        pass

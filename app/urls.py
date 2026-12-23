@@ -14,7 +14,6 @@ from bets.api import SportsViewset, OutcomeViewset, BetViewset, EventViewset, Te
 router = DefaultRouter()
 router.register('sports', SportsViewset, basename='sports')
 router.register('outcome', OutcomeViewset, basename='outcome')
-router.register('bet', BetViewset, basename='bet')
 router.register('bets', BetViewset, basename='bets')
 router.register('event', EventViewset, basename='event')
 router.register('team', TeamViewset, basename='team')
