@@ -4,9 +4,9 @@ import { RouterLink } from 'vue-router';
 
 <template>
     <div class="main-page">
-        <h1>Welcome to BetHub</h1>
-        <p>Your one-stop destination for sports betting.</p>
-        <RouterLink to="/login">Login</RouterLink>
+        <h1>Добро пожаловать в BetHub</h1>
+        <p>Тут ставки на спорт, но сначала надо зарегаться.</p>
+        <RouterLink to="/login">Логин</RouterLink>
     </div>
 </template>
 

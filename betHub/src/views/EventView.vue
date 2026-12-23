@@ -66,14 +66,6 @@ const eventToEdit = ref<{
 const events = ref<Event[]>([]);
 const filterColumn = ref("tournamet_name");
 const filterValue = ref("");
-const filterColumns: Record<string, (event: Event) => string> = {
-  id: (event) => String(event.id),
-  status: (event) => (event.status ? "Завершено" : "В процессе"),
-  score: (event) => `${event.score_home} : ${event.score_away}`,
-  tournamet_name: (event) => event.tournamet_name || "",
-  home_team_name: (event) => event.home_team_name || "",
-  away_team_name: (event) => event.away_team_name || "",
-};
 const tournamets = ref<Tournamet[]>([]);
 const teams = ref<Team[]>([]);
 
@@ -99,12 +91,40 @@ const pagesCount = computed(() => {
 });
 const loading = ref(false);
 
+function getEventFilterValue(event: Event): string {
+  switch (filterColumn.value) {
+    case "id":
+      return String(event.id);
+
+    case "status":
+      return event.status ? "Завершено" : "В процессе";
+
+    case "score":
+      return `${event.score_home} : ${event.score_away}`;
+
+    case "tournamet_name":
+      return event.tournamet_name || "";
+
+    case "home_team_name":
+      return event.home_team_name || "";
+
+    case "away_team_name":
+      return event.away_team_name || "";
+
+    default:
+      return "";
+  }
+}
+
 const filteredEventRows = computed(() => {
   const search = filterValue.value.trim().toLowerCase();
-  const getValue: (event: Event) => string =
-    filterColumns[filterColumn.value] ?? (() => "");
+
+  if (!search) {
+    return events.value;
+  }
+
   return events.value.filter((event) =>
-    getValue(event).toLowerCase().includes(search),
+    getEventFilterValue(event).toLowerCase().includes(search),
   );
 });
 

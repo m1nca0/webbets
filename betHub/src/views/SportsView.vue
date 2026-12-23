@@ -29,11 +29,6 @@ const sportToEdit = ref<{ id: number; name: string; type: SportType }>({
 const sports = ref<Sport[]>([]);
 const filterColumn = ref("name");
 const filterValue = ref("");
-const filterColumns: Record<string, (sport: Sport) => string> = {
-  id: (sport) => String(sport.id),
-  name: (sport) => sport.name,
-  type: (sport) => sport.type,
-};
 
 const stats = ref<{
   team: number;
@@ -51,11 +46,31 @@ const pagesCount = computed(() => {
   return Math.max(1, Math.ceil(filteredSports.value.length / pageItemsCount.value));
 });
 
+function getSportFilterValue(sport: Sport): string {
+  switch (filterColumn.value) {
+    case "id":
+      return String(sport.id);
+
+    case "name":
+      return sport.name;
+
+    case "type":
+      return sport.type;
+
+    default:
+      return "";
+  }
+}
+
 const filteredSports = computed(() => {
   const search = filterValue.value.trim().toLowerCase();
-  const getValue: (sport: Sport) => string = filterColumns[filterColumn.value] ?? (() => "");
+
+  if (!search) {
+    return sports.value;
+  }
+
   return sports.value.filter((sport) =>
-    getValue(sport).toLowerCase().includes(search),
+    getSportFilterValue(sport).toLowerCase().includes(search),
   );
 });
 

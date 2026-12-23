@@ -121,7 +121,7 @@ class OutcomeViewset(
 
     def perform_create(self, serializer):
         with transaction.atomic():
-            event = Event.objects.select_for_update().get(
+            event = Event.objects.get(
                 pk=serializer.validated_data["event"].pk
             )
             if event.status:
@@ -132,7 +132,7 @@ class OutcomeViewset(
 
     def perform_update(self, serializer):
         with transaction.atomic():
-            outcome = Outcome.objects.select_for_update().get(
+            outcome = Outcome.objects.get(
                 pk=serializer.instance.pk
             )
             new_result = serializer.validated_data.get("result", outcome.result)
@@ -196,11 +196,11 @@ class BetViewset(
 
     def perform_create(self, serializer):
         with transaction.atomic():
-            outcome = Outcome.objects.select_for_update().get(
+            outcome = Outcome.objects.get(
                 pk=serializer.validated_data["outcome"].pk
             )
             profile, _ = Profile.objects.get_or_create(user=self.request.user)
-            profile = Profile.objects.select_for_update().get(pk=profile.pk)
+            profile = Profile.objects.get(pk=profile.pk)
             amount = serializer.validated_data["sum"]
 
             if amount > profile.balance:

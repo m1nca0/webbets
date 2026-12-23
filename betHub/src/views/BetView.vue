@@ -39,12 +39,6 @@ const bets = ref<Bet[]>([]);
 const betError = ref("");
 const filterColumn = ref("outcome_name");
 const filterValue = ref("");
-const filterColumns: Record<string, (bet: Bet) => string> = {
-  id: (bet) => String(bet.id),
-  sum: (bet) => String(bet.sum),
-  outcome_name: (bet) => bet.outcome_name || "",
-  user_name: (bet) => bet.user_name || "",
-};
 const outcomes = ref<OutcomeOption[]>([]);
 const availableOutcomes = computed(() =>
   outcomes.value.filter((outcome) => outcome.status && outcome.result === null),
@@ -69,12 +63,34 @@ const pagesCount = computed(() => {
   );
 });
 
+function getBetFilterValue(bet: Bet): string {
+  switch (filterColumn.value) {
+    case "id":
+      return String(bet.id);
+
+    case "sum":
+      return String(bet.sum);
+
+    case "outcome_name":
+      return bet.outcome_name || "";
+
+    case "user_name":
+      return bet.user_name || "";
+
+    default:
+      return "";
+  }
+}
+
 const filteredBets = computed(() => {
   const search = filterValue.value.trim().toLowerCase();
-  const getValue: (bet: Bet) => string =
-    filterColumns[filterColumn.value] ?? (() => "");
+
+  if (!search) {
+    return bets.value;
+  }
+
   return bets.value.filter((bet) =>
-    getValue(bet).toLowerCase().includes(search),
+    getBetFilterValue(bet).toLowerCase().includes(search),
   );
 });
 

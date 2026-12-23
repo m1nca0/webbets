@@ -38,11 +38,6 @@ const teamToEdit = ref<{
 const teams = ref<Team[]>([]);
 const filterColumn = ref("name");
 const filterValue = ref("");
-const filterColumns: Record<string, (team: Team) => string> = {
-  id: (team) => String(team.id),
-  name: (team) => team.name,
-  sport_name: (team) => team.sport_name || "",
-};
 const sports = ref<Sport[]>([]);
 
 const teamStats = ref<{
@@ -57,11 +52,31 @@ const pagesCount = computed(() => {
   return Math.max(1, Math.ceil(filteredTeamRows.value.length / pageItemsCount.value));
 });
 
+function getTeamFilterValue(team: Team): string {
+  switch (filterColumn.value) {
+    case "id":
+      return String(team.id);
+
+    case "name":
+      return team.name;
+
+    case "sport_name":
+      return team.sport_name || "";
+
+    default:
+      return "";
+  }
+}
+
 const filteredTeamRows = computed(() => {
   const search = filterValue.value.trim().toLowerCase();
-  const getValue: (team: Team) => string = filterColumns[filterColumn.value] ?? (() => "");
+
+  if (!search) {
+    return teams.value;
+  }
+
   return teams.value.filter((team) =>
-    getValue(team).toLowerCase().includes(search),
+    getTeamFilterValue(team).toLowerCase().includes(search),
   );
 });
 
@@ -186,7 +201,7 @@ onBeforeMount(async () => {
         </div>
       </div>
       <div class="col"> 
-        <input type="file" class="form-control" ref="teamPictureRef" @change="teamsAddPictureChange" placeholder="Выберите изображение" />
+        <input type="file" class="form-control" ref="teamPictureRef" @change="teamsAddPictureChange" />
       </div>
       <div class="col">
         <div class="form-floating">
@@ -222,7 +237,7 @@ onBeforeMount(async () => {
       <tr>
         <th scope="col">#</th>
         <th scope="col">Название</th>
-        <th scope="col">Изображение</th>
+        <th scope="col">Логотип</th>
         <th scope="col">Спорт</th>
         <th scope="col">Действия</th>
       </tr>
@@ -389,7 +404,7 @@ onBeforeMount(async () => {
                 v-if="teamEditImageUrl"
                 :src="teamEditImageUrl"
                 style="max-height: 60px; margin-top: 10px"
-                alt="Изображение команды"
+                alt="Логотип команды"
               />
             </div>
           </div>

@@ -22,10 +22,10 @@ class Profile(models.Model):
     def __str__(self):
         return self.user.username if self.user else f"Profile {self.id}"
 
-    @receiver(post_save, sender=User)
-    def on_user_create(sender, instance, created, *args, **kwargs):
-        if created:
-            Profile.objects.create(user=instance)
+@receiver(post_save, sender=User)
+def on_user_create(sender, instance, created, *args, **kwargs):
+    if created:
+        Profile.objects.create(user=instance)
 
 class Outcome(models.Model):
     type = models.TextField()
@@ -43,7 +43,7 @@ class Outcome(models.Model):
             return
 
         with transaction.atomic():
-            bets = Bet.objects.select_for_update().filter(
+            bets = Bet.objects.filter(
                 outcome=self,
                 status=Bet.Status.PENDING,
             )
@@ -52,7 +52,7 @@ class Outcome(models.Model):
                 bet.save(update_fields=["status"])
 
                 if self.result and bet.user_id:
-                    profile = Profile.objects.select_for_update().get(
+                    profile = Profile.objects.get(
                         user_id=bet.user_id
                     )
                     payout = (bet.sum * bet.coef).quantize(
@@ -114,7 +114,7 @@ class Team(models.Model):
     name = models.TextField()
     sport = models.ForeignKey("Sport", on_delete=models.CASCADE, null=True)
 
-    picture = models.ImageField("Изображение", null=True, upload_to="team_logo")
+    picture = models.ImageField("Логотип", null=True, upload_to="team_logo")
     class Meta:
         verbose_name = "Команда"
         verbose_name_plural = "Команды"

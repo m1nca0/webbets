@@ -51,12 +51,6 @@ const tournametToEdit = ref<{
 const tournamets = ref<Tournamet[]>([]);
 const filterColumn = ref("name");
 const filterValue = ref("");
-const filterColumns: Record<string, (tournamet: Tournamet) => string> = {
-  id: (tournamet) => String(tournamet.id),
-  name: (tournamet) => tournamet.name,
-  sport_name: (tournamet) => tournamet.sport_name || "",
-  country: (tournamet) => tournamet.country,
-};
 const sports = ref<Sport[]>([]);
 
 const tournametStats = ref<{
@@ -71,11 +65,34 @@ const pagesCount = computed(() => {
   return Math.max(1, Math.ceil(filteredTournametRows.value.length / pageItemsCount.value));
 });
 
+function getTournametFilterValue(tournamet: Tournamet): string {
+  switch (filterColumn.value) {
+    case "id":
+      return String(tournamet.id);
+
+    case "name":
+      return tournamet.name;
+
+    case "sport_name":
+      return tournamet.sport_name || "";
+
+    case "country":
+      return tournamet.country;
+
+    default:
+      return "";
+  }
+}
+
 const filteredTournametRows = computed(() => {
   const search = filterValue.value.trim().toLowerCase();
-  const getValue: (tournamet: Tournamet) => string = filterColumns[filterColumn.value] ?? (() => "");
+
+  if (!search) {
+    return tournamets.value;
+  }
+
   return tournamets.value.filter((tournamet) =>
-    getValue(tournamet).toLowerCase().includes(search),
+    getTournametFilterValue(tournamet).toLowerCase().includes(search),
   );
 });
 
@@ -290,7 +307,7 @@ onBeforeUnmount(() => {
       <tr>
         <th scope="col">#</th>
         <th scope="col">Название</th>
-        <th scope="col">Изображения</th>
+        <th scope="col">Афиша</th>
         <th scope="col">Спорт</th>
         <th scope="col">Страна</th>
         <th scope="col">Действия</th>

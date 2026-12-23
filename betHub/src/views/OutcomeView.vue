@@ -63,14 +63,65 @@ const outcomeToEdit = ref<{
 const outcomes = ref<Outcome[]>([]);
 const filterColumn = ref("type");
 const filterValue = ref("");
-const filterColumns: Record<string, (outcome: Outcome) => string> = {
-  id: (outcome) => String(outcome.id),
-  type: (outcome) => outcome.type,
-  coef: (outcome) => String(outcome.coef),
-  result: (outcome) => getResultLabel(outcome.result),
-  status: (outcome) => (outcome.status ? "Активен" : "Неактивен"),
-  event_name: (outcome) => outcome.event_name || "",
-};
+
+function getOutcomeFilterValue(outcome: Outcome): string {
+  switch (filterColumn.value) {
+    case "id":
+      return String(outcome.id);
+
+    case "type":
+      return outcome.type;
+
+    case "coef":
+      return String(outcome.coef);
+
+    case "result":
+      return outcome.result === null ? "-" : outcome.result ? "Да" : "Нет";
+
+    case "status":
+      return outcome.status ? "Активен" : "Неактивен";
+
+    case "event_name":
+      return outcome.event_name || "";
+
+    default:
+      return "";
+  }
+}
+
+const filteredOutcomeRows = computed(() => {
+  const search = filterValue.value.trim().toLowerCase();
+
+  if (!search) {
+    return outcomes.value;
+  }
+
+  return outcomes.value.filter((outcome) => {
+    const value = getOutcomeFilterValue(outcome).toLowerCase();
+
+    return value.includes(search);
+  });
+});
+
+const outcomesFiltered = computed(() => {
+  const start = page.value * pageItemsCount.value;
+  const end = start + pageItemsCount.value;
+
+  return filteredOutcomeRows.value.slice(start, end);
+});
+
+const page = ref(0);
+const pageItemsCount = ref(10);
+
+const pagesCount = computed(() => {
+  return Math.max(
+    1,
+    Math.ceil(filteredOutcomeRows.value.length / pageItemsCount.value),
+  );
+});
+
+
+
 const events = ref<EventOption[]>([]);
 const eventsAvailableForOutcomes = computed(() =>
   events.value.filter((event) => !event.status),
@@ -92,34 +143,6 @@ const outcomeStats = ref<{
   average_coef: 0,
 });
 
-const page = ref(0);
-const pageItemsCount = ref(10);
-const pagesCount = computed(() => {
-  return Math.max(
-    1,
-    Math.ceil(filteredOutcomeRows.value.length / pageItemsCount.value),
-  );
-});
-
-const filteredOutcomeRows = computed(() => {
-  const search = filterValue.value.trim().toLowerCase();
-  const getValue: (outcome: Outcome) => string =
-    filterColumns[filterColumn.value] ?? (() => "");
-  return outcomes.value.filter((outcome) =>
-    getValue(outcome).toLowerCase().includes(search),
-  );
-});
-
-const outcomesFiltered = computed(() => {
-  const start = page.value * pageItemsCount.value;
-  const end = start + pageItemsCount.value;
-  return filteredOutcomeRows.value.slice(start, end);
-});
-
-watch([filterColumn, filterValue], () => {
-  page.value = 0;
-});
-
 const resultOptions = [
   { value: true, name: "Да" },
   { value: false, name: "Нет" },
@@ -129,11 +152,6 @@ const booleanList = [
   { value: true, name: "Да" },
   { value: false, name: "Нет" },
 ];
-
-function getResultLabel(result: boolean | null) {
-  if (result === null) return "-";
-  return result ? "Да" : "Нет";
-}
 
 async function fetchPageData() {
   const [outcomeResponse, eventResponse] = await Promise.all([
@@ -193,7 +211,7 @@ onBeforeMount(async () => {
 </script>
 
 <template>
-  <div class="row" style="margin-bottom: 15px;">
+  <div class="row" style="margin-bottom: 15px">
     <div class="col">
       <div class="card">
         <p class="card-header">Всего исходов</p>
@@ -317,11 +335,7 @@ onBeforeMount(async () => {
       </select>
     </div>
     <div class="col-md-8">
-      <input
-        v-model="filterValue"
-        class="form-control"
-        placeholder="Поиск"
-      />
+      <input v-model="filterValue" class="form-control" placeholder="Поиск" />
     </div>
   </div>
 
@@ -342,7 +356,7 @@ onBeforeMount(async () => {
         <th scope="row">{{ item.id }}</th>
         <td>{{ item.type }}</td>
         <td>{{ item.coef }}</td>
-        <td>{{ getResultLabel(item.result) }}</td>
+        <td>{{ item.result ? "Да" : "Нет" }}</td>
         <td>{{ item.status ? "Активен" : "Неактивен" }}</td>
         <td>{{ item.event_name || "Не указано" }}</td>
         <td v-if="isSuperuser" style="width: 1%; white-space: nowrap">
