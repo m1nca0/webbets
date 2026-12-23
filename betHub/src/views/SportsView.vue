@@ -2,11 +2,6 @@
 import { onBeforeMount, ref, computed, watch } from "vue";
 import axios from "axios";
 import Cookies from "js-cookie";
-// import { stat } from "fs";
-
-onBeforeMount(() => {
-  axios.defaults.headers.common["X-CSRFToken"] = Cookies.get("csrftoken");
-});
 
 type SportType = "team" | "individual" | "pair";
 
@@ -43,7 +38,7 @@ const stats = ref<{
 const page = ref(0);
 const pageItemsCount = ref(10);
 const pagesCount = computed(() => {
-  return Math.max(1, Math.ceil(filteredSports.value.length / pageItemsCount.value));
+  return Math.max(1, Math.ceil(filteredSportsRows.value.length / pageItemsCount.value));
 });
 
 function getSportFilterValue(sport: Sport): string {
@@ -62,7 +57,7 @@ function getSportFilterValue(sport: Sport): string {
   }
 }
 
-const filteredSports = computed(() => {
+const filteredSportsRows = computed(() => {
   const search = filterValue.value.trim().toLowerCase();
 
   if (!search) {
@@ -77,7 +72,7 @@ const filteredSports = computed(() => {
 const sportsFiltered = computed(() => {
   const start = page.value * pageItemsCount.value;
   const end = start + pageItemsCount.value;
-  return filteredSports.value.slice(start, end);
+  return filteredSportsRows.value.slice(start, end);
 });
 
 watch([filterColumn, filterValue], () => {
@@ -127,6 +122,7 @@ async function onUpdateSport() {
 }
 
 onBeforeMount(async () => {
+  axios.defaults.headers.common["X-CSRFToken"] = Cookies.get("csrftoken");
   await fetchSports();
   await fetchStats();
 });
@@ -195,14 +191,6 @@ onBeforeMount(async () => {
       </div>
     </div>
   </form>
-  <!-- <div class="form-field" style="margin-bottom: 10px;">
-    <label for="fieldSelect" class="form-label">Тип спорта
-    </label>
-    <select class="form-control" id="fieldSelect">
-      <option selected>Choose one…</option>
-      <option v-for="s in sportsTypeList" :value="s.value">{{ s.name }}</option>
-    </select>
-  </div> -->
 
   <div class="row g-2 mb-3">
     <div class="col-md-4">
