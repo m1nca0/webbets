@@ -32,7 +32,7 @@ interface OutcomeOption {
 }
 
 const betToAdd = ref<{ sum: number; outcome: number }>({
-  sum: 0,
+  sum: 1,
   outcome: 0,
 });
 const bets = ref<Bet[]>([]);
@@ -59,7 +59,7 @@ const pageItemsCount = ref(10);
 const pagesCount = computed(() => {
   return Math.max(
     1,
-    Math.ceil(filteredBets.value.length / pageItemsCount.value),
+    Math.ceil(filteredBetsRows.value.length / pageItemsCount.value),
   );
 });
 
@@ -82,7 +82,7 @@ function getBetFilterValue(bet: Bet): string {
   }
 }
 
-const filteredBets = computed(() => {
+const filteredBetsRows = computed(() => {
   const search = filterValue.value.trim().toLowerCase();
 
   if (!search) {
@@ -97,7 +97,7 @@ const filteredBets = computed(() => {
 const betsFiltered = computed(() => {
   const start = page.value * pageItemsCount.value;
   const end = start + pageItemsCount.value;
-  return filteredBets.value.slice(start, end);
+  return filteredBetsRows.value.slice(start, end);
 });
 
 watch([filterColumn, filterValue], () => {
@@ -112,11 +112,6 @@ async function fetchPageData() {
 async function fetchOutcomes() {
   const r = await axios.get("/api/outcome/");
   outcomes.value = r.data;
-  if (
-    !availableOutcomes.value.some((item) => item.id === betToAdd.value.outcome)
-  ) {
-    betToAdd.value.outcome = availableOutcomes.value[0]?.id ?? 0;
-  }
 }
 
 async function fetchBetStats() {
@@ -186,7 +181,7 @@ onBeforeMount(async () => {
       <div class="card">
         <p class="card-header">Баланс</p>
         <div class="card-body">
-          <h4 class="card-title">{{ balance ?? "—" }}</h4>
+          <h4 class="card-title">{{balance}}</h4>
         </div>
       </div>
     </div>
@@ -201,7 +196,7 @@ onBeforeMount(async () => {
           <input
             type="number"
             step="0.01"
-            min="0.01"
+            min="1"
             class="form-control"
             v-model="betToAdd.sum"
             required
@@ -212,18 +207,12 @@ onBeforeMount(async () => {
       <div class="col">
         <div class="form-floating">
           <select class="form-select" v-model="betToAdd.outcome" required>
-            <option v-if="availableOutcomes.length === 0" :value="0" disabled>
-              Нет открытых исходов
-            </option>
             <option
               :value="outcome.id"
               v-for="outcome in availableOutcomes"
               :key="outcome.id"
             >
-              {{ outcome.type
-              }}{{ outcome.event_name ? ` — ${outcome.event_name}` : "" }} ({{
-                outcome.coef
-              }})
+              {{ outcome.type + outcome.event_name + " (Коэф: " + outcome.coef + ")" }}
             </option>
           </select>
           <label for="floatingInput">Исход</label>
@@ -246,7 +235,6 @@ onBeforeMount(async () => {
       <select
         v-model="filterColumn"
         class="form-select"
-        aria-label="Столбец для фильтрации"
       >
         <option value="id">ID</option>
         <option value="sum">Сумма</option>
@@ -298,7 +286,7 @@ onBeforeMount(async () => {
               : "—"
           }}
         </td>
-        <td>{{ item.outcome_name || "Не указан" }}</td>
+        <td>{{ item.outcome_name}}</td>
         <td>
           {{
             item.status === "pending"
@@ -308,12 +296,12 @@ onBeforeMount(async () => {
                 : "Проигрыш"
           }}
         </td>
-        <td v-if="isSuperuser">{{ item.user_name || "Не указан" }}</td>
+        <td v-if="isSuperuser">{{ item.user_name}}</td>
       </tr>
     </tbody>
   </table>
 
-  <nav aria-label="Page navigation example">
+  <nav>
     <ul class="pagination justify-content-center">
       <li :class="['page-item', { disabled: page <= 0 }]">
         <a class="page-link" href="#" @click.prevent="if (page > 0) page--;">
