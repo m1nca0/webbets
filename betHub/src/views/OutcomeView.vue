@@ -24,6 +24,7 @@ interface Outcome {
 
 interface EventOption {
   id: number;
+  status: boolean;
   tournamet_name: string | null;
   home_team_name: string | null;
   away_team_name: string | null;
@@ -71,6 +72,9 @@ const filterColumns: Record<string, (outcome: Outcome) => string> = {
   event_name: (outcome) => outcome.event_name || "",
 };
 const events = ref<EventOption[]>([]);
+const eventsAvailableForOutcomes = computed(() =>
+  events.value.filter((event) => !event.status),
+);
 
 const outcomeStats = ref<{
   total_outcomes: number;
@@ -261,6 +265,7 @@ onBeforeMount(async () => {
           <input
             type="number"
             step="0.01"
+            min="1.1"
             class="form-control"
             v-model="outcomeToAdd.coef"
             required
@@ -268,30 +273,14 @@ onBeforeMount(async () => {
           <label for="floatingInput">Коэффициент</label>
         </div>
       </div>
-      <div class="col">
-        <div class="form-floating">
-          <select class="form-select" v-model="outcomeToAdd.result">
-            <option :value="option.value" v-for="option in resultOptions">
-              {{ option.name }}
-            </option>
-          </select>
-          <label for="floatingInput">Результат</label>
-        </div>
-      </div>
-      <div class="col">
-        <div class="form-floating">
-          <select class="form-select" v-model="outcomeToAdd.status" required>
-            <option :value="b.value" v-for="b in booleanList">
-              {{ b.name }}
-            </option>
-          </select>
-          <label for="floatingInput">Статус</label>
-        </div>
-      </div>
       <div class="col-auto">
         <div class="form-floating">
           <select class="form-select" v-model="outcomeToAdd.event" required>
-            <option :value="event.id" v-for="event in events" :key="event.id">
+            <option
+              :value="event.id"
+              v-for="event in eventsAvailableForOutcomes"
+              :key="event.id"
+            >
               {{ getEventName(event) }}
             </option>
           </select>
@@ -299,7 +288,15 @@ onBeforeMount(async () => {
         </div>
       </div>
       <div class="col-auto">
-        <button class="btn btn-primary">Добавить</button>
+        <button
+          class="btn btn-primary"
+          :disabled="eventsAvailableForOutcomes.length === 0"
+        >
+          Добавить
+        </button>
+      </div>
+      <div v-if="eventsAvailableForOutcomes.length === 0" class="col-12">
+        <small class="text-muted">Нет незавершённых событий</small>
       </div>
     </div>
   </form>
@@ -323,7 +320,7 @@ onBeforeMount(async () => {
       <input
         v-model="filterValue"
         class="form-control"
-        placeholder="Значение для фильтрации"
+        placeholder="Поиск"
       />
     </div>
   </div>

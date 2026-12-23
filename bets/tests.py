@@ -548,6 +548,30 @@ class BetsViewTestCase(TestCase):
         assert outcome.id == data[0]['id']
         assert len(data) == 1
 
+    def test_create_outcome_rejects_finished_event(self):
+        event = baker.make(Event, status=True)
+
+        response = self.client.post(
+            "/api/outcome/",
+            {"type": "Победа", "coef": 1.5, "event": event.id},
+            content_type="application/json",
+        )
+
+        self.assertEqual(response.status_code, 400)
+        self.assertFalse(Outcome.objects.exists())
+
+    def test_create_outcome_allows_unfinished_event(self):
+        event = baker.make(Event, status=False)
+
+        response = self.client.post(
+            "/api/outcome/",
+            {"type": "Победа", "coef": 1.5, "event": event.id},
+            content_type="application/json",
+        )
+
+        self.assertEqual(response.status_code, 201, response.content)
+        self.assertEqual(Outcome.objects.get().event, event)
+
     def test_outcome_result_cannot_be_changed_after_settlement(self):
         outcome = baker.make(Outcome, result=True)
 

@@ -242,7 +242,7 @@ onBeforeMount(async () => {
       <input
         v-model="filterValue"
         class="form-control"
-        placeholder="Значение для фильтрации"
+        placeholder="Поиск"
       />
     </div>
   </div>

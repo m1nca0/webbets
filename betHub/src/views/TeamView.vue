@@ -186,7 +186,7 @@ onBeforeMount(async () => {
         </div>
       </div>
       <div class="col"> 
-        <input type="file" class="form-control" ref="teamPictureRef" @change="teamsAddPictureChange" />
+        <input type="file" class="form-control" ref="teamPictureRef" @change="teamsAddPictureChange" placeholder="Выберите изображение" />
       </div>
       <div class="col">
         <div class="form-floating">
@@ -213,7 +213,7 @@ onBeforeMount(async () => {
       </select>
     </div>
     <div class="col-md-8">
-      <input v-model="filterValue" class="form-control" placeholder="Значение для фильтрации" />
+      <input v-model="filterValue" class="form-control" placeholder="Поиск" />
     </div>
   </div>
 

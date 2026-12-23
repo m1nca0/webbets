@@ -215,38 +215,6 @@ onBeforeMount(async () => {
     <div class="row">
       <div class="col">
         <div class="form-floating">
-          <select class="form-select" v-model="eventToAdd.status" required>
-            <option :value="b.value" v-for="b in booleanList">
-              {{ b.name }}
-            </option>
-          </select>
-          <label for="floatingInput">Статус</label>
-        </div>
-      </div>
-      <div class="col">
-        <div class="form-floating">
-          <input
-            type="number"
-            class="form-control"
-            v-model="eventToAdd.score_home"
-            required
-          />
-          <label for="floatingInput">Счет хозяев</label>
-        </div>
-      </div>
-      <div class="col">
-        <div class="form-floating">
-          <input
-            type="number"
-            class="form-control"
-            v-model="eventToAdd.score_away"
-            required
-          />
-          <label for="floatingInput">Счет гостей</label>
-        </div>
-      </div>
-      <div class="col">
-        <div class="form-floating">
           <select class="form-select" v-model="eventToAdd.tournamet" required>
             <option
               :value="tournamet.id"
@@ -304,7 +272,7 @@ onBeforeMount(async () => {
       <input
         v-model="filterValue"
         class="form-control"
-        placeholder="Значение для фильтрации"
+        placeholder="Поиск"
       />
     </div>
   </div>
@@ -325,7 +293,7 @@ onBeforeMount(async () => {
       <tr v-for="item in eventFiltered" :key="item.id">
         <th scope="row">{{ item.id }}</th>
         <td>{{ item.status ? "Завершено" : "В процессе" }}</td>
-        <td>{{ item.score_home }} : {{ item.score_away }}</td>
+        <td>{{ item.status ? `${item.score_home} : ${item.score_away}` : "-- : --" }}</td>
         <td>{{ item.tournamet_name || "Не указан" }}</td>
         <td>{{ item.home_team_name || "Не указана" }}</td>
         <td>{{ item.away_team_name || "Не указана" }}</td>

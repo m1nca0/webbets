@@ -281,7 +281,7 @@ onBeforeUnmount(() => {
       </select>
     </div>
     <div class="col-md-8">
-      <input v-model="filterValue" class="form-control" placeholder="Значение для фильтрации" />
+      <input v-model="filterValue" class="form-control" placeholder="Поиск" />
     </div>
   </div>
 

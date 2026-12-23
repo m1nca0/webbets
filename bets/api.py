@@ -119,6 +119,17 @@ class OutcomeViewset(
         serializer = self.StatsSerializer(instance=stats)
         return Response(serializer.data)
 
+    def perform_create(self, serializer):
+        with transaction.atomic():
+            event = Event.objects.select_for_update().get(
+                pk=serializer.validated_data["event"].pk
+            )
+            if event.status:
+                raise ValidationError({
+                    "event": "Нельзя создавать исход для завершённого события."
+                })
+            serializer.save(event=event)
+
     def perform_update(self, serializer):
         with transaction.atomic():
             outcome = Outcome.objects.select_for_update().get(
@@ -192,8 +203,6 @@ class BetViewset(
             profile = Profile.objects.select_for_update().get(pk=profile.pk)
             amount = serializer.validated_data["sum"]
 
-            if not outcome.status or outcome.result is not None or outcome.coef <= 0:
-                raise ValidationError("Исход недоступен для ставок.")
             if amount > profile.balance:
                 raise ValidationError("Недостаточно средств.")
 
@@ -213,7 +222,7 @@ class BetViewset(
 
         bets = self.get_queryset()
 
-        name = "отчет_ставок_" + time.strftime("%Y%m%d_%H%M%S")
+        name = "отчет_ставок_"
         context = {
             "item": {"username": request.user.username},
             "items": [
