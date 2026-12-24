@@ -30,33 +30,12 @@ class OutcomeSerializer(serializers.ModelSerializer):
 
     def get_event_name(self, obj):
         event = obj.event
-        if event is None:
-            return ""
-        teams = " vs ".join(
-            name for name in (
-                event.home_team.name if event.home_team else "",
-                event.away_team.name if event.away_team else "",
-            ) if name
-        )
-        parts = [
-            event.tournamet.name if event.tournamet else "",
-            teams,
-        ]
-        return " — ".join(part for part in parts if part)
+        return f"{event.tournamet.name} — {event.home_team.name} vs {event.away_team.name}"
+
 
 class BetSerializer(serializers.ModelSerializer):
     outcome_name = serializers.SerializerMethodField()
     user_name = serializers.CharField(source='user.username', read_only=True, allow_null=True)
-
-    def validate_sum(self, value):
-        if value <= 0:
-            raise serializers.ValidationError("Сумма ставки должна быть больше нуля.")
-        return value
-
-    def validate_outcome(self, outcome):
-        if not outcome.status or outcome.result is not None:
-            raise serializers.ValidationError("Этот исход сейчас недоступен для ставок.")
-        return outcome
 
     class Meta:
         model = Bet
@@ -68,10 +47,9 @@ class BetSerializer(serializers.ModelSerializer):
 
     def get_outcome_name(self, obj):
         outcome = obj.outcome
-        if outcome is None:
-            return ""
         event_name = OutcomeSerializer().get_event_name(outcome)
-        return " — ".join(part for part in (outcome.type, event_name) if part)
+        return f"{outcome.type} — {event_name}"
+
 
 class EventSerializer(serializers.ModelSerializer):
     tournamet_name = serializers.CharField(source='tournamet.name', read_only=True, allow_null=True)

@@ -420,10 +420,7 @@ class ProfileViewSet(GenericViewSet):
     def get_me(self, request, *args, **kwargs):
         data = {
             'is_authenticated': self.request.user.is_authenticated,
-            'is_superuser': bool(
-                self.request.user.is_authenticated
-                and self.request.user.is_superuser
-            ),
+            'is_superuser': bool(self.request.user.is_authenticated and self.request.user.is_superuser)
         }
 
         if self.request.user.is_authenticated:
